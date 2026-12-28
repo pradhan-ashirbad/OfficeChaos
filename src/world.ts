@@ -1,59 +1,19 @@
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
-const cube = new T.BoxGeometry(),
-  dark = 0x14243f,
-  white = 0xf6f9ff,
-  cyan = 0x21e4fa,
-  gold = 0xffbd16;
-const materials = new Map<number, T.Material>();
-function box(
-  parent: T.Object3D,
-  color: number,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-) {
-  if (!materials.has(color))
-    materials.set(color, new T.MeshStandardMaterial({ color }));
-  const m = new T.Mesh(cube, materials.get(color));
-  m.position.set(x, y, z);
-  m.scale.set(w, h, d);
-  parent.add(m);
-  return m;
-}
-function label(
-  parent: T.Object3D,
-  text: string,
-  x: number,
-  y: number,
-  z: number,
-  width: number,
-  color = "#12254b",
-) {
-  const c = document.createElement("canvas");
-  c.width = 768;
-  c.height = 128;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 768, 128);
-  ctx.fillStyle = "white";
-  ctx.font = "bold 76px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(text, 384, 92, 720);
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  const m = new T.Mesh(
-    new T.PlaneGeometry(width, width / 6),
-    new T.MeshBasicMaterial({ map: tex }),
-  );
-  m.position.set(x, y, z);
-  parent.add(m);
-  return m;
-}
-export const colors = [0xff6424, 0x945aff, 0x13d8a4, 0xff3979];
+import {
+  box,
+  cube,
+  dark,
+  white,
+  cyan,
+  gold,
+  materials,
+  label,
+  colors,
+  seat,
+  rider,
+  pickupBadge,
+} from "./art";
 export const finish = 380;
 export const powers = ["Chai Boost", "Quick Call", "Out of Office"];
 export function office() {
@@ -113,36 +73,81 @@ export function office() {
   }[] = [];
   const gates: { b: R.RigidBody; m: T.Group; side: number }[] = [];
   const pickups: { m: T.Group; s: number; x: number; id: number }[] = [];
-  function seat(g: T.Group, c: number) {
-    for (let j = 0; j < 5; j++) {
-      const arm = new T.Group();
-      arm.rotation.y = j * 1.257;
-      g.add(arm);
-      box(arm, dark, 0, 0.25, 0.34, 0.14, 0.12, 0.77);
-      box(arm, 0x080e21, 0, 0.13, 0.68, 0.2, 0.25, 0.19);
-    }
-    box(g, dark, 0, 0.5, 0, 0.23, 0.56, 0.23);
-    box(g, c, 0, 0.82, 0, 1.33, 0.24, 1.28);
-    box(g, dark, 0, 1.46, 0.51, 1.32, 1.25, 0.25).rotation.x = 0.12;
-    box(g, c, 0, 1.52, 0.65, 1.12, 0.89, 0.08).rotation.x = 0.12;
-    for (const side of [-1, 1])
-      box(g, dark, side * 0.72, 1.2, 0, 0.16, 0.18, 0.88);
-  }
   function desk(x: number, s: number) {
     tile(0xffca82, x, 1, -s, 3, 0.16, 1.55);
     for (const a of [-1, 1]) tile(white, x + a * 1.28, 0.5, -s, 0.16, 1, 0.99);
     tile(dark, x, 1.55, -s, 1.45, 0.91, 0.16);
-    tile(0x2360a8, x, 1.58, -s + 0.09, 1.3, 0.72, 0.03);
+    tile(0x172953, x, 1.58, -s + 0.09, 1.3, 0.72, 0.03);
+    for (let k = 0; k < 4; k++)
+      tile(
+        k % 2 ? cyan : 0x7dffac,
+        x - 0.28 + 0.06 * k,
+        1.79 - k * 0.135,
+        -s + 0.118,
+        0.48 + k * 0.07,
+        0.052,
+        0.02,
+      );
+    if (Math.abs(x) < 8) {
+      tile(0x1f2842, x, 0.7, -s + 0.76, 3, 0.46, 0.06);
+      for (let j = -3; j <= 3; j++)
+        tile(gold, x + j * 0.4, 0.7, -s + 0.81, 0.2, 0.47, 0.03).rotation.z =
+          -0.41;
+    }
     tile(dark, x, 1.12, -s + 0.52, 1, 0.07, 0.34);
     tile(gold, x + 1, 1.24, -s + 0.3, 0.43, 0.32, 0.43);
     tile(0x288cab, x, 1, -s - 0.83, 3.2, 2, 0.15);
   }
+  // Distinct floor, trim and ceiling colours lead into each department.
   for (let s = -12; s < 408; s += 4) {
-    tile(s % 8 ? 0x93b3ce : 0xa5c2d6, 0, -0.06, -s, 32, 0.12, 4);
-    tile(0x536587, 0, 7, -s, 31, 0.2, 4);
+    const section =
+      s < 64
+        ? 0
+        : s < 106
+          ? 1
+          : s < 144
+            ? 2
+            : s < 208
+              ? 3
+              : s < 230
+                ? 4
+                : s < 267
+                  ? 5
+                  : s < 320
+                    ? 6
+                    : 7;
+    const trim = [
+      0x16cbfa, 0xff852c, 0x9768ff, 0x20ffd4, 0xff4d61, 0x00bc96, 0xffb92c,
+      0x8aff1c,
+    ][section];
+    const floor = [
+      0x7395bc, 0xe1a367, 0x827eae, 0x364169, 0xad7775, 0x64adbc, 0x7f8da9,
+      0x485569,
+    ][section];
+    tile(floor, 0, -0.07, -s, 32, 0.12, 4);
+    tile(s % 8 ? 0x263955 : 0x324869, 0, 7, -s, 31, 0.2, 4);
+    tile(0x435779, 0, -0.012, -s, 30, 0.02, 0.04);
     for (const a of [-1, 1]) {
       tile(white, a * 4, 6.85, -s, 0.48, 0.1, 3);
-      tile(gold, a * 7.7, 0.012, -s, 0.14, 0.02, 3.6);
+      tile(trim, a * 7.53, 0.012, -s, 0.5, 0.02, 3.96);
+      tile(trim, a * 8.1, 0.73, -s, 0.31, 0.16, 4);
+      tile(trim, a * 8, 6.65, -s, 0.4, 0.42, 4);
+      tile(0x162e4d, a * 14, 4.6, -s, 0.2, 0.17, 4);
+      tile(0x162e4d, a * 14, 1.7, -s, 0.2, 0.17, 4);
+      if (s % 8 === 0) {
+        tile(0x224165, a * 12, 3.48, -s, 0.6, 7, 0.6);
+        tile(trim, a * 12, 4, -s, 0.64, 0.66, 0.65);
+        for (const sign of [-1, 1])
+          tile(
+            white,
+            a * 6 + sign * 0.34,
+            0.026,
+            -s,
+            0.15,
+            0.036,
+            1.1,
+          ).rotation.y = sign * 0.74;
+      }
       tile(0x547599, a * 8.15, 0.33, -s, 0.3, 0.66, 4);
       tile(white, a * 14, 3, -s, 0.3, 7, 0.26);
       tile(0x74b6dc, a * 17, 0, -s, 4, 3 + 2 * Math.cos(s), 3.9);
@@ -213,7 +218,19 @@ export function office() {
     "EXIT   ↑",
   ];
   names.forEach((name, i) => {
-    const s = i === 9 ? finish : i * 42;
+    const s = [-4, 36, 64, 106, 144, 208, 230, 288, 320, finish][i];
+    for (const side of [-1, 1])
+      for (let j = 0; j < 3; j++)
+        for (const sign of [-1, 1])
+          tile(
+            gold,
+            side * (5.1 + j * 0.85),
+            5.7 + sign * 0.203,
+            -s + 0.2,
+            0.23,
+            0.61,
+            0.07,
+          ).rotation.z = -side * sign * 0.71;
     tile(i === 9 ? 0x08ab75 : 0x183866, 0, 5.7, -s, 16, 1.6, 0.35);
     label(scene, name, 0, 5.65, -s + 0.19, 8, i === 9 ? "#00885a" : "#173058");
     for (const a of [-1, 1]) {
@@ -269,6 +286,25 @@ export function office() {
         0.035,
         6,
       );
+      for (let k = 0; k < 10; k++)
+        tile(
+          k % 2 ? dark : gold,
+          zx - 2.7 + k * 0.6,
+          0.054,
+          -s - 5.18,
+          0.59,
+          0.04,
+          0.35,
+        );
+      label(
+        scene,
+        name === "Wet floor" ? "!  SLIPPERY  !" : "!  MEETING  !",
+        zx,
+        0.58,
+        -s - 10.65,
+        4.7,
+        name === "Wet floor" ? "#00689a" : "#bb2130",
+      );
       label(scene, name.toUpperCase(), zx, 0.06, -s - 8, 5).rotation.x =
         -Math.PI / 2;
     }
@@ -287,8 +323,7 @@ export function office() {
         id = (i + x + 6) % 3,
         m = new T.Group();
       scene.add(m);
-      box(m, [gold, 0xeb37aa, 0x00bee7][id], 0, 0, 0, 1.38, 1.38, 1.38);
-      label(m, ["CHAI", "CALL", "OOO"][id], 0, 0, 0.7, 1.35);
+      m.add(pickupBadge(id));
       m.position.set(x, 1, -s);
       pickups.push({ m, x, s, id });
     }
@@ -308,41 +343,8 @@ export function office() {
     });
     scene.add(batch);
   }
-  const racers = colors.map((c, i) => {
-    const m = new T.Group();
-    scene.add(m);
-    seat(m, c);
-    const skin = [0xa45a37, 0x82402a, 0xc67a4d, 0x994f34][i];
-    box(m, white, 0, 1.61, -0.09, 1.08, 1.35, 0.78);
-    box(m, skin, 0, 2.63, -0.18, 1.07, 1, 0.99);
-    box(m, 0x211828, 0, 3, -0.16, 1.21, 0.53, 1.14);
-    box(m, 0x211828, 0, 2.72, 0.24, 1.12, 0.54, 0.4);
-    box(m, 0x211828, 0.21, 3.29, -0.4, 0.96, 0.32, 0.74).rotation.z = 0.2;
-    for (const a of [-1, 1]) {
-      box(m, skin, a * 0.56, 2.59, -0.18, 0.19, 0.32, 0.32);
-      box(m, white, a * 0.67, 1.89, -0.25, 0.37, 0.55, 0.51);
-      box(m, skin, a * 0.68, 1.56, -0.48, 0.32, 0.32, 0.76);
-      box(m, dark, a * 0.32, 1, -0.78, 0.51, 0.45, 1);
-      box(m, dark, a * 0.32, 0.69, -1.27, 0.54, 0.57, 0.65);
-    }
-    label(m, ["YOU", "NEHA", "RAJ", "DEV"][i], 0, 1.55, 0.79, 1);
-    const halo = new T.Mesh(
-      new T.TorusGeometry(1.23, 0.09, 6, 24),
-      new T.MeshBasicMaterial({ color: gold }),
-    );
-    halo.rotation.x = Math.PI / 2;
-    halo.position.y = 0.35;
-    m.add(halo);
-    const shadow = new T.Mesh(
-      new T.CircleGeometry(1.12, 16),
-      new T.MeshBasicMaterial({
-        transparent: true,
-        opacity: 0.28,
-        color: dark,
-      }),
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    scene.add(shadow);
+  const racers = colors.map((_, i) => {
+    const { m, shadow, halo } = rider(scene, i);
     const x = [0, -4, 4, 6][i],
       { b, col } = body(x, 0.85, 0, 1.66, 1.7, 1.66, "driver");
     b.lockRotations(true, true);

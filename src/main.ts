@@ -3,13 +3,19 @@ import "@fontsource/barlow-condensed/latin-700.css";
 import "./style.css";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
-import { office, colors, finish, powers } from "./world";
+import { office, finish, powers } from "./world";
+import { colors } from "./art";
 import { read, save, record } from "./analytics";
+import { mayhem, duration } from "./mayhem";
+const highs: number[] = read("mayhemScores", []);
+let arena: ReturnType<typeof mayhem>;
+let mode: "Friday Escape" | "Office Mayhem" = "Friday Escape";
 const el = (id: string) => document.getElementById(id)!;
 const dialog = document.querySelector("dialog")!;
 let level: number = read("level", 1),
   shake: boolean = read("shake", true);
 const records: number[] = read("records", []);
+const touch = matchMedia("(pointer: coarse), (max-width: 760px)");
 const keys = new Set<string>();
 let running = false,
   time = 0,
@@ -40,7 +46,8 @@ function panel(
 }
 dialog.oncancel = (e) => {
   e.preventDefault();
-  dialog.querySelector("button")?.click();
+  if (el("hud").hidden) dialog.close();
+  else dialog.querySelector("button")?.click();
 };
 document.querySelectorAll<HTMLElement>("[data-panel]").forEach(
   (b) =>
@@ -48,20 +55,30 @@ document.querySelectorAll<HTMLElement>("[data-panel]").forEach(
       const title = b.dataset.panel!;
       const pages: Record<string, string> = {
         "Game modes":
-          "Friday Escape · 380 m<br>Beat three AI coworkers to the parking exit.<p>Chair Wars and Office Mayhem are planned for later versions.</p>",
-        Character:
-          "You ride the orange chair for Nimbu Tech. Character customization arrives in Phase 2.",
+          "<p>Friday Escape · Beat three AI coworkers to the exit in a 380 m sprint.</p><p>Office Mayhem · Smash furniture and chain printer blasts for 60 seconds. Use Desk Slam every five seconds.</p>",
         Leaderboard:
-          "Best wins on this device<p>" +
+          "Friday Escape · Best times<p>" +
           (records
             .map((t, i) => "#" + (i + 1) + " &nbsp; " + t.toFixed(2) + " s")
             .join("<br>") || "No wins yet") +
+          "</p>Office Mayhem · High scores<p>" +
+          (highs
+            .map((n, i) => "#" + (i + 1) + " &nbsp; " + n + " pts")
+            .join("<br>") || "No scores yet") +
           "</p>",
         "How to play":
-          "W / ↑ accelerate · S / ↓ brake<br>A D / ← → steer · Shift drift<br>Space hop · E use item · R reset chair<br>Esc pause · On touch, hold Go and steer.<p>Gold boosts speed. Pink slows nearby rivals. Blue lets you pass through obstacles. Avoid red meetings and slippery blue floors.</p>",
+          "<span>Friday Escape</span><br>W / ↑ accelerate · S / ↓ brake<br>A D / ← → steer · Shift drift<br>Space hop · E use item · R reset chair<br>Esc pause · On touch, hold Go and steer.<p>Gold boosts speed. Pink slows nearby rivals. Blue lets you pass through obstacles. Avoid red meetings and slippery blue floors.</p><span>Office Mayhem</span><p>WASD or arrows to roll in any direction. Press E, Space or tap Desk Slam for a shockwave. Hit pink printers for chains. Keep hits within 2.4 seconds for up to ×5. Yellow is you on the map, pink marks printers, blue marks other targets.</p>",
         Settings:
           'AI difficulty &nbsp; <select id="level"><option>Easy</option><option>Normal</option><option>Hard</option></select><p><label><input type="checkbox" id="shake"> Camera shake</label></p>',
       };
+      if (title === "Game modes") {
+        panel(title, pages[title], {
+          "Friday Escape": race,
+          "Office Mayhem": sandbox,
+          Back: () => {},
+        });
+        return;
+      }
       panel(title, pages[title], { Back: () => {} });
       if (title === "Settings") {
         const l = el("level") as HTMLSelectElement,
@@ -76,16 +93,30 @@ document.querySelectorAll<HTMLElement>("[data-panel]").forEach(
 function size() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
+  if (!game) return;
   game.camera.aspect = innerWidth / innerHeight;
   game.camera.updateProjectionMatrix();
 }
+function race() {
+  mode = "Friday Escape";
+  start();
+}
+function sandbox() {
+  mode = "Office Mayhem";
+  start();
+}
 async function start() {
-  el("play").textContent = "Loading…";
+  el("menu").hidden = true;
+  const chaos = mode === "Office Mayhem";
+  el("hud").classList.toggle("mayhem", chaos);
+  el("hud").hidden = false;
+  el("count").textContent = "Loading…";
+
   await ready;
-  if (!game) {
+  if (!renderer) {
     renderer = new T.WebGLRenderer({ antialias: true });
     document.body.append(renderer.domElement);
-    game = office();
+
     size();
     window.addEventListener("resize", size);
     document.querySelector("aside")!.innerHTML = colors
@@ -95,12 +126,22 @@ async function start() {
       .join("");
     requestAnimationFrame(frame);
   }
-  el("play").innerHTML = "<i>▶</i> PLAY <b>»</b>";
-  el("menu").hidden = true;
-  el("hud").hidden = false;
   time = -3;
   impact = score = acc = noticeUntil = 0;
   el("notice").textContent = "";
+  el("combo").hidden = true;
+  el("power").className = "";
+  if (chaos) {
+    arena ??= mayhem(el("map") as HTMLCanvasElement);
+    arena.reset();
+    record("start", { mode });
+    resume();
+    return;
+  }
+  if (!game) {
+    game = office();
+    size();
+  }
   game.racers.forEach((r) => {
     r.b.setTranslation({ x: r.x, y: 0.85, z: 0 }, true);
     r.b.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -132,7 +173,7 @@ function menu() {
 function pause() {
   if (!running) return;
   running = false;
-  panel("Paused", "Friday Escape", {
+  panel("Paused", mode, {
     Resume: resume,
     Restart: () => {
       record("abandon");
@@ -145,7 +186,8 @@ function pause() {
   });
 }
 el("pause").onclick = pause;
-el("play").onclick = start;
+el("play").onclick = race;
+el("mayhem").onclick = sandbox;
 window.onblur = () => {
   if (running) pause();
 };
@@ -173,7 +215,12 @@ function use(i: number) {
   if (r.item === 2) r.ghost = 3;
   r.item = -1;
 }
-el("power").onclick = () => use(0);
+function activate() {
+  if (!running || time < 0) return;
+  if (mode === "Office Mayhem") arena.burst(time);
+  else use(0);
+}
+el("power").onclick = activate;
 function reset(i: number) {
   const r = game.racers[i],
     s = -r.b.translation().z;
@@ -191,8 +238,12 @@ window.onkeydown = (e) => {
   e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === "escape") pause();
-  if (k === "e") use(0);
+  if (k === "escape") {
+    pause();
+    return;
+  }
+  if (k === "e" || (k === " " && mode === "Office Mayhem")) activate();
+  if (mode === "Office Mayhem") return;
   if (k === "r" && time > 0) reset(0);
 };
 window.onkeyup = (e) => keys.delete(e.key.toLowerCase());
@@ -214,6 +265,31 @@ const jokes = [
 const dt = 1 / 60;
 function tick() {
   time += dt;
+  if (mode === "Office Mayhem") {
+    if (time < 0) return;
+    arena.step(
+      time,
+      dt,
+      down("d", "arrowright") - down("a", "arrowleft"),
+      down("s", "arrowdown") - down("w", "arrowup"),
+    );
+    if (time >= duration) {
+      running = false;
+      const result = arena.result();
+      const best = result.score > (highs[0] ?? 0);
+      highs.push(result.score);
+      highs.sort((a, b) => b - a);
+      highs.splice(5);
+      save("mayhemScores", highs);
+      record("finish", { ...result, time: duration });
+      panel(
+        best ? "New high score!" : "Time’s up!",
+        `<span>Office Mayhem · ${result.score} pts</span><p>${result.hits} objects smashed · Best streak ${result.peak}</p>Facilities would like a word.`,
+        { "Play again": start, Menu: menu },
+      );
+    }
+    return;
+  }
   const { world, racers, props, gates, obstacles, zones, pickups } = game;
   const player = racers[0];
   const gap = 1.85 + 1.65 * Math.sin(time * 2);
@@ -357,11 +433,33 @@ function tick() {
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (!running) return;
-  acc += Math.min(0.25, (now - last) / 1000);
+  acc += T.MathUtils.clamp((now - last) / 1000, 0, 0.25);
   last = now;
   while (acc >= dt && running) {
     tick();
     acc -= dt;
+  }
+  el("count").textContent =
+    time < 0 ? String(Math.ceil(-time)) : time < 0.7 ? "GO!" : "";
+  if (mode === "Office Mayhem") {
+    const a = arena.render(renderer, time, shake);
+    const remaining = Math.max(0, Math.ceil(duration - Math.max(0, time)));
+    el("rank").textContent = remaining + "s";
+    el("rank").classList.toggle("urgent", remaining <= 10);
+    el("metric").textContent = a.score + " PTS";
+    el("detail").textContent = a.hits + " SMASHED  ·  FLOOR " + a.wave;
+    el("notice").textContent = a.caption;
+    el("combo").hidden = a.combo < 2;
+    el("streak").textContent = a.combo + " HITS  ×" + a.multiplier;
+    el("bar").style.transform = "scaleX(" + a.window + ")";
+    const cooldown = time < 0 ? 0 : a.cooldown;
+    el("power").textContent = cooldown
+      ? "Recharging  " + cooldown.toFixed(1) + "s"
+      : touch.matches
+        ? "Desk Slam"
+        : "Desk Slam  ·  E";
+    el("power").className = cooldown ? "" : "charged";
+    return;
   }
   const { racers, camera, scene, pickups, props, gates } = game;
   const me = racers[0],
@@ -383,7 +481,6 @@ function frame(now: number) {
   });
   for (const item of pickups) {
     item.m.position.y = 1.16 + 0.17 * Math.sin(time * 4);
-    item.m.rotation.y = 0.45 * Math.sin(time * 3);
   }
   for (const a of props) {
     a.m.visible = a.b.isEnabled();
@@ -396,27 +493,28 @@ function frame(now: number) {
   }
   camera.position.x += (p.x * 0.9 - camera.position.x) * 0.25;
   camera.position.z = p.z + (innerWidth < innerHeight ? 9 : 7);
-  camera.position.y = 4.42 + (shake ? impact * (Math.random() - 0.5) : 0);
-  camera.lookAt(p.x, 1.55, p.z - 5);
+  camera.position.y = 4.72 + (shake ? impact * (Math.random() - 0.5) : 0);
+  camera.lookAt(p.x, 1.38, p.z - 5);
   renderer.render(scene, camera);
   const rank = 1 + racers.filter((r) => r.b.translation().z < p.z).length;
-  el("stats").textContent =
-    rank +
-    "/4   •   " +
+  el("rank").classList.remove("urgent");
+  el("rank").textContent = rank + "/4";
+  el("metric").textContent =
     Math.max(0, Math.ceil(finish + p.z)) +
-    " m   •   " +
+    " M  ·  " +
     Math.round(Math.max(0, -me.b.linvel().z) * 3.6) +
-    " km/h   •   " +
+    " KM/H";
+  el("detail").textContent =
     Math.max(0, time).toFixed(1) +
-    "s   •   " +
+    "s  ·  " +
     (score + Math.floor(-p.z)) +
-    " pts";
-  el("count").textContent =
-    time < 0 ? String(Math.ceil(-time)) : time < 0.7 ? "GO!" : "";
+    " PTS";
+  el("power").className =
+    me.item >= 0 ? ["chai", "call", "shield"][me.item] : "";
   if (time >= noticeUntil) el("notice").textContent = "";
   el("power").textContent =
     me.item >= 0
-      ? "E · " + powers[me.item]
+      ? (touch.matches ? "Tap · " : "E · ") + powers[me.item]
       : me.ghost
         ? "Out of Office " + me.ghost.toFixed(1)
         : me.boost

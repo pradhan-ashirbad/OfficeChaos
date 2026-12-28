@@ -92,17 +92,12 @@ i {
     0 5px #f48b13,
     0 9px #07122a;
 }
-#play {
-  font: calc(4.4 * var(--u))/1 Anton;
-  padding: 0.38em 0.55em;
-  margin-bottom: 0.18em;
-}
 #play i {
   color: inherit;
   font-size: 0.68em;
 }
-b {
-  float: right;
+nav b {
+  margin-left: auto;
 }
 button:hover {
   filter: brightness(1.23);
@@ -180,7 +175,7 @@ aside {
   display: none;
 }
 #count {
-  top: 35%;
+  top: 25%;
   font-size: 13vh;
   text-shadow: 4px 6px #081330;
 }
@@ -238,10 +233,11 @@ aside i {
     --u: min(1vh, 1.43vw);
     background-position: 65% center;
     padding-left: 4vw;
-    padding-top: 14vh;
+    padding-top: 10vh;
   }
   nav {
-    margin-top: 14vh;
+    margin-top: clamp(12px, 10vh, 120px);
+    width: max(228px, calc(36 * var(--u)));
   }
   #menu:before {
     content: "";
@@ -263,5 +259,245 @@ aside i {
   }
   #notice {
     top: 14%;
+  }
+}
+#play,
+#mayhem {
+  display: flex;
+  align-items: center;
+  font: calc(3.3 * var(--u))/1 Anton;
+  padding: 0.45em 0.55em;
+  margin-bottom: 0.3em;
+  white-space: nowrap;
+}
+#mayhem {
+  background: #fa4426;
+  border-color: #ff966b;
+  box-shadow:
+    0 5px #a72728,
+    0 9px #07122a;
+}
+#mayhem i {
+  color: #fff198;
+}
+#play i,
+#mayhem i {
+  width: 1em;
+  margin-right: 0.4em;
+}
+#stats {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  transform: skew(-7deg);
+  padding: 0 1em 0 0;
+  overflow: hidden;
+  border: 3px solid #0c1831;
+  border-radius: 6px;
+  box-shadow: 0 4px #020a1b9c;
+  text-transform: uppercase;
+}
+#rank {
+  background: #ffcf19;
+  color: #0c1831;
+  padding: 0.24em 0.42em;
+  font: 1.82em Anton;
+}
+#rank.urgent {
+  background: #ff3d27;
+  color: white;
+}
+#metric {
+  font: 1.05em Anton;
+}
+#detail {
+  color: #82dfff;
+  font-size: 0.78em;
+  letter-spacing: 0.08em;
+}
+aside i:first-child {
+  outline: 2px solid white;
+  z-index: 2;
+}
+#power {
+  bottom: 2.5%;
+  min-width: 10em;
+  transform: translateX(-50%) skew(-8deg);
+  letter-spacing: 0.05em;
+}
+#power.charged,
+#power.chai,
+#power.call,
+#power.shield {
+  background: #ffda26;
+  border-color: #fff5ab;
+  color: #101835;
+}
+#power.call {
+  background: #ff5a9f;
+}
+#power.shield {
+  background: #2ceaff;
+}
+#combo {
+  position: absolute;
+  top: 21%;
+  right: 3%;
+  background: #111e39;
+  transform: skew(-8deg);
+  border: 3px solid #10162a;
+  box-shadow: 0 4px #070f25;
+}
+#streak {
+  font: clamp(18px, 3vh, 32px) Anton;
+  padding: 0.2em 0.6em;
+  color: #ffdb16;
+}
+#bar {
+  height: 6px;
+  background: #ff5625;
+  transform-origin: left;
+}
+#notice {
+  padding: 7px 16px;
+  pointer-events: none;
+}
+.mayhem #notice {
+  top: 4%;
+  color: white;
+  background: #db3125;
+  transform: translateX(-50%) skew(-8deg);
+  border-color: #0d1b36;
+  box-shadow: 0 3px #0d1b36;
+}
+#pad,
+.mayhem #touch,
+.mayhem aside {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .mayhem #pad {
+    position: absolute;
+    left: 4vw;
+    bottom: 5vh;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  #pad button {
+    padding: 0;
+    font-size: 20px;
+    width: clamp(44px, 12vw, 64px);
+    aspect-ratio: 1;
+  }
+  #pad button:first-child {
+    grid-column: 2;
+  }
+  #pad button:nth-child(2) {
+    grid-column: 1;
+  }
+  #power {
+    bottom: 21%;
+    font-size: 16px;
+  }
+  .mayhem #power {
+    bottom: 5vh;
+    left: auto;
+    right: 4vw;
+    transform: skew(-6deg);
+    font-size: 16px;
+    padding: 0.85em 0.55em;
+    min-width: 8em;
+  }
+  .mayhem #notice {
+    top: 14%;
+  }
+}
+@media (max-height: 530px) and (pointer: coarse),
+  (max-height: 530px) and (max-width: 760px) {
+  #stats {
+    font-size: 14px;
+  }
+  #power {
+    bottom: 20%;
+  }
+  .mayhem #notice {
+    top: 5%;
+  }
+  #combo {
+    top: 24%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #play,
+  #mayhem {
+    font-size: 21px;
+  }
+}
+@media (max-height: 670px) and (max-aspect-ratio: 1/1) {
+  #menu {
+    padding-top: 4vh;
+    --u: min(0.83vh, 1.3vw);
+  }
+  nav {
+    margin-top: 5vh;
+  }
+  nav button {
+    font-size: 15px;
+  }
+}
+#map {
+  display: none;
+  position: absolute;
+  bottom: 4%;
+  right: 2.5%;
+  width: clamp(90px, 16vh, 160px);
+  background: #081832ea;
+  padding: 5px;
+  border: 2px solid #9ac9e7;
+  border-radius: 8px;
+  box-shadow: 0 4px #09162a;
+}
+.mayhem #map {
+  display: block;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .mayhem #map {
+    bottom: calc(5vh + 65px);
+    width: clamp(70px, 10vh, 105px);
+  }
+}
+@media (max-height: 505px) {
+  #touch button {
+    padding: 10px 8px;
+  }
+  .mayhem #map {
+    width: 58px;
+    padding: 2px;
+  }
+  #pad button {
+    width: 40px;
+  }
+}
+@media (max-width: 360px) {
+  #touch button {
+    padding: 10px 5px;
+  }
+  #stats {
+    font-size: 14px;
+  }
+}
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  nav {
+    width: max(165px, calc(36 * var(--u)));
+    margin-top: 4vh;
+  }
+  #play,
+  #mayhem {
+    font-size: 3.6vh;
+  }
+  footer {
+    font-size: 10px;
+    bottom: 1%;
   }
 }

@@ -13,9 +13,10 @@
         <strong>CORPORATE MAYHEM</strong>
       </div>
       <nav>
-        <button id="play"><i>▶︎</i> PLAY <b>»</b></button>
+        <button id="play"><i>&#9656;</i> Friday Escape <b>»</b></button>
+        <button id="mayhem"><i>✸</i> Office Mayhem <b>»</b></button>
         <button data-panel="Game modes"><i>⚑</i> Game modes</button>
-        <button data-panel="Character"><i>♟</i> Character</button>
+
         <button data-panel="Leaderboard"><i>♜</i> Leaderboard</button>
         <button data-panel="How to play"><i>?</i> How to play</button>
       </nav>
@@ -28,15 +29,38 @@
     </section>
     <dialog></dialog>
     <section id="hud" hidden>
-      <div id="stats"></div>
-      <button id="pause">II</button>
+      <div id="stats">
+        <div id="rank"></div>
+        <div>
+          <div id="metric"></div>
+          <div id="detail"></div>
+        </div>
+      </div>
+      <div id="combo" hidden>
+        <div id="streak"></div>
+        <div id="bar"></div>
+      </div>
+      <button id="pause" aria-label="Pause">II</button>
       <aside></aside>
+      <canvas
+        id="map"
+        width="180"
+        height="180"
+        aria-label="Office floor map"
+      ></canvas>
       <div id="notice"></div>
       <div id="count"></div>
       <button id="power"></button>
+      <div id="pad">
+        <button data-key="w" aria-label="Up">▲</button
+        ><button data-key="a" aria-label="Left">&#9666;︎</button
+        ><button data-key="s" aria-label="Down">▼</button
+        ><button data-key="d" aria-label="Right">&#9656;</button>
+      </div>
       <div id="touch">
         <div>
-          <button data-key="a">◀</button><button data-key="d">▶︎</button>
+          <button data-key="a">&#9666;</button
+          ><button data-key="d">&#9656;</button>
         </div>
         <div>
           <button data-key="s">Brake</button
