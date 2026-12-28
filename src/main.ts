@@ -6,10 +6,14 @@ import R from "@dimforge/rapier3d-compat";
 import { office, finish, powers } from "./world";
 import { colors } from "./art";
 import { read, save, record } from "./analytics";
+import { arena as makeBattle } from "./arena";
+import { roundTime } from "./combat";
 import { mayhem, duration } from "./mayhem";
 const highs: number[] = read("mayhemScores", []);
+const arenaScores: number[] = read("arenaScores", []);
+let battle: ReturnType<typeof makeBattle>;
 let arena: ReturnType<typeof mayhem>;
-let mode: "Friday Escape" | "Office Mayhem" = "Friday Escape";
+let mode: "Friday Escape" | "Office Mayhem" | "Smash Run" = "Friday Escape";
 const el = (id: string) => document.getElementById(id)!;
 const dialog = document.querySelector("dialog")!;
 let level: number = read("level", 1),
@@ -55,26 +59,31 @@ document.querySelectorAll<HTMLElement>("[data-panel]").forEach(
       const title = b.dataset.panel!;
       const pages: Record<string, string> = {
         "Game modes":
-          "<p>Friday Escape · Beat three AI coworkers to the exit in a 380 m sprint.</p><p>Office Mayhem · Smash furniture and chain printer blasts for 60 seconds. Use Desk Slam every five seconds.</p>",
+          "<p>Friday Escape · Beat three AI coworkers to the exit in a 380 m sprint.</p><p>Office Mayhem · Knock out the HR manager and bad colleague in 75 seconds.</p><p>Smash Run · The original 60-second furniture destruction challenge.</p>",
         Leaderboard:
           "Friday Escape · Best times<p>" +
           (records
             .map((t, i) => "#" + (i + 1) + " &nbsp; " + t.toFixed(2) + " s")
             .join("<br>") || "No wins yet") +
-          "</p>Office Mayhem · High scores<p>" +
+          "</p>Office Mayhem · Arena<p>" +
+          (arenaScores
+            .map((n, i) => "#" + (i + 1) + " &nbsp; " + n + " pts")
+            .join("<br>") || "No scores yet") +
+          "</p>Smash Run · Best scores<p>" +
           (highs
             .map((n, i) => "#" + (i + 1) + " &nbsp; " + n + " pts")
             .join("<br>") || "No scores yet") +
           "</p>",
         "How to play":
-          "<span>Friday Escape</span><br>W / ↑ accelerate · S / ↓ brake<br>A D / ← → steer · Shift drift<br>Space hop · E use item · R reset chair<br>Esc pause · On touch, hold Go and steer.<p>Gold boosts speed. Pink slows nearby rivals. Blue lets you pass through obstacles. Avoid red meetings and slippery blue floors.</p><span>Office Mayhem</span><p>WASD or arrows to roll in any direction. Press E, Space or tap Desk Slam for a shockwave. Hit pink printers for chains. Keep hits within 2.4 seconds for up to ×5. Yellow is you on the map, pink marks printers, blue marks other targets.</p>",
+          "<span>Friday Escape</span><br>W / ↑ accelerate · S / ↓ brake<br>A D / ← → steer · Shift drift<br>Space hop · E use item · R reset chair<br>Esc pause · On touch, hold Go and steer.<p>Gold boosts speed. Pink slows nearby rivals. Blue lets you pass through obstacles. Avoid red meetings and slippery blue floors.</p><span>Office Mayhem</span><p>WASD or arrows to move. Walk over gear to collect it. Space or E throws at the closest rival, or punches when empty. Click or tap a rival to aim and attack. Q switches targets. Shift dodges. Avoid red lanes and circles. Clear both rivals in 75 seconds.</p><span>Smash Run</span><p>WASD or arrows to roll in any direction. Press E, Space or tap Desk Slam for a shockwave. Hit pink printers for chains. Keep hits within 2.4 seconds for up to ×5. Yellow is you on the map, pink marks printers, blue marks other targets.</p>",
         Settings:
           'AI difficulty &nbsp; <select id="level"><option>Easy</option><option>Normal</option><option>Hard</option></select><p><label><input type="checkbox" id="shake"> Camera shake</label></p>',
       };
       if (title === "Game modes") {
         panel(title, pages[title], {
           "Friday Escape": race,
-          "Office Mayhem": sandbox,
+          "Office Mayhem": brawl,
+          "Smash Run": sandbox,
           Back: () => {},
         });
         return;
@@ -101,20 +110,28 @@ function race() {
   mode = "Friday Escape";
   start();
 }
-function sandbox() {
+function brawl() {
   mode = "Office Mayhem";
+  start();
+}
+function sandbox() {
+  mode = "Smash Run";
   start();
 }
 async function start() {
   el("menu").hidden = true;
-  const chaos = mode === "Office Mayhem";
-  el("hud").classList.toggle("mayhem", chaos);
+  const freeMovement = mode !== "Friday Escape";
+  el("hud").classList.remove("boost");
+  el("hud").classList.toggle("battle", mode === "Office Mayhem");
+  el("hud").classList.toggle("mayhem", freeMovement);
   el("hud").hidden = false;
   el("count").textContent = "Loading…";
 
   await ready;
   if (!renderer) {
     renderer = new T.WebGLRenderer({ antialias: true });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFShadowMap;
     document.body.append(renderer.domElement);
 
     size();
@@ -131,7 +148,14 @@ async function start() {
   el("notice").textContent = "";
   el("combo").hidden = true;
   el("power").className = "";
-  if (chaos) {
+  if (mode === "Office Mayhem") {
+    battle ??= makeBattle(el("tags"));
+    battle.reset(level);
+    record("start", { mode, level });
+    resume();
+    return;
+  }
+  if (mode === "Smash Run") {
     arena ??= mayhem(el("map") as HTMLCanvasElement);
     arena.reset();
     record("start", { mode });
@@ -157,6 +181,7 @@ async function start() {
     b.setAngvel({ x: 0, y: 0, z: 0 }, true);
   });
   game.pickups.forEach((p) => (p.m.visible = true));
+  game.camera.fov = 60;
   game.camera.position.set(0, 4.42, 7);
   record("start", { mode: "Friday Escape", level });
   resume();
@@ -187,7 +212,7 @@ function pause() {
 }
 el("pause").onclick = pause;
 el("play").onclick = race;
-el("mayhem").onclick = sandbox;
+el("mayhem").onclick = brawl;
 window.onblur = () => {
   if (running) pause();
 };
@@ -217,10 +242,31 @@ function use(i: number) {
 }
 function activate() {
   if (!running || time < 0) return;
-  if (mode === "Office Mayhem") arena.burst(time);
+  if (mode === "Office Mayhem") battle.attack();
+  else if (mode === "Smash Run") arena.burst(time);
   else use(0);
 }
 el("power").onclick = activate;
+el("strike").onclick = activate;
+function dodge() {
+  if (running && mode === "Office Mayhem" && time >= 0)
+    battle.dodge(
+      down("d", "arrowright") - down("a", "arrowleft"),
+      down("s", "arrowdown") - down("w", "arrowup"),
+    );
+}
+el("dodge").onclick = dodge;
+el("hud").onpointerdown = (e) => {
+  if (
+    !running ||
+    mode !== "Office Mayhem" ||
+    time < 0 ||
+    e.target !== el("hud")
+  )
+    return;
+  battle.aim(e.clientX, e.clientY);
+  activate();
+};
 function reset(i: number) {
   const r = game.racers[i],
     s = -r.b.translation().z;
@@ -242,8 +288,12 @@ window.onkeydown = (e) => {
     pause();
     return;
   }
-  if (k === "e" || (k === " " && mode === "Office Mayhem")) activate();
-  if (mode === "Office Mayhem") return;
+  if (k === "e" || (k === " " && mode !== "Friday Escape")) activate();
+  if (mode === "Office Mayhem") {
+    if (k === "q") battle.cycle();
+    if (k === "shift") dodge();
+  }
+  if (mode !== "Friday Escape") return;
   if (k === "r" && time > 0) reset(0);
 };
 window.onkeyup = (e) => keys.delete(e.key.toLowerCase());
@@ -267,6 +317,48 @@ function tick() {
   time += dt;
   if (mode === "Office Mayhem") {
     if (time < 0) return;
+    battle.step(
+      dt,
+      down("d", "arrowright") - down("a", "arrowleft"),
+      down("s", "arrowdown") - down("w", "arrowup"),
+    );
+    const {
+      finished,
+      won,
+      score,
+      hits,
+      throws,
+      time: elapsed,
+    } = battle.state();
+    if (finished) {
+      running = false;
+      arenaScores.push(score);
+      arenaScores.sort((a, b) => b - a);
+      arenaScores.splice(5);
+      save("arenaScores", arenaScores);
+      record("finish", {
+        mode,
+        time: elapsed,
+        won,
+        score,
+        hits,
+        throws,
+        hp: battle.hp(),
+      });
+      panel(
+        won
+          ? "Weekend secured!"
+          : battle.hp()
+            ? "Time’s up!"
+            : "Meeting booked!",
+        `<span>Office Mayhem · ${score} pts</span><p>${hits} hit${hits === 1 ? "" : "s"} · ${throws} throw${throws === 1 ? "" : "s"} · ${elapsed.toFixed(1)}s</p>${won ? "HR approved your early exit." : "Dodge the red markers and pick up more gear."}`,
+        { Rematch: start, Menu: menu },
+      );
+    }
+    return;
+  }
+  if (mode === "Smash Run") {
+    if (time < 0) return;
     arena.step(
       time,
       dt,
@@ -284,7 +376,7 @@ function tick() {
       record("finish", { ...result, time: duration });
       panel(
         best ? "New high score!" : "Time’s up!",
-        `<span>Office Mayhem · ${result.score} pts</span><p>${result.hits} objects smashed · Best streak ${result.peak}</p>Facilities would like a word.`,
+        `<span>Smash Run · ${result.score} pts</span><p>${result.hits} objects smashed · Best streak ${result.peak}</p>Facilities would like a word.`,
         { "Play again": start, Menu: menu },
       );
     }
@@ -440,8 +532,41 @@ function frame(now: number) {
     acc -= dt;
   }
   el("count").textContent =
-    time < 0 ? String(Math.ceil(-time)) : time < 0.7 ? "GO!" : "";
+    time < 0
+      ? String(Math.ceil(-time))
+      : time < 0.7
+        ? mode === "Office Mayhem"
+          ? "FIGHT!"
+          : "GO!"
+        : "";
   if (mode === "Office Mayhem") {
+    battle.render(renderer, time, shake);
+    const state = battle.state();
+    el("health").style.width = battle.hp() + "%";
+    el("hp").textContent = battle.hp() + " HP";
+    if (state.over)
+      el("count").textContent =
+        state.won || battle.hp() === 0 ? "K.O.!" : "TIME!";
+    el("timer").textContent = String(
+      Math.max(0, Math.ceil(roundTime - state.time)),
+    );
+    el("points").textContent = state.score + " PTS";
+    el("action").textContent = state.gear ? "Throw " + state.gear : "Punch";
+    el("roll").textContent =
+      state.dodge > 0 ? state.dodge.toFixed(1) + "s" : "Dodge";
+    el("dodge").classList.toggle("cooling", state.dodge > 0);
+    el("tips").textContent = state.over
+      ? ""
+      : time < 1
+        ? "Knock out both rivals"
+        : time < 8
+          ? "Walk over gear to pick it up"
+          : time < 13
+            ? "Dodge red attack zones"
+            : "";
+    return;
+  }
+  if (mode === "Smash Run") {
     const a = arena.render(renderer, time, shake);
     const remaining = Math.max(0, Math.ceil(duration - Math.max(0, time)));
     el("rank").textContent = remaining + "s";
@@ -468,8 +593,9 @@ function frame(now: number) {
     const pos = r.b.translation(),
       v = r.b.linvel();
     r.m.position.set(pos.x, pos.y - 0.85, pos.z);
+    r.animate(time, Math.min(1, Math.abs(v.z) / 20), 0, false, 0, v.x * 0.024);
     r.m.rotation.y = -v.x * 0.044;
-    r.m.rotation.z = -v.x * 0.019;
+    r.m.rotation.z = -v.x * 0.014;
     r.halo.visible = !!(r.ghost || r.boost || r.slow);
     r.halo.material.color.set(
       r.ghost ? 0x15ffff : r.slow ? 0xff2277 : 0xffcc00,
@@ -480,7 +606,7 @@ function frame(now: number) {
     dot.style.left = 50 + pos.x * 5 + "%";
   });
   for (const item of pickups) {
-    item.m.position.y = 1.16 + 0.17 * Math.sin(time * 4);
+    item.m.children[0].position.y = 0.21 + 0.18 * Math.sin(time * 4 + item.x);
   }
   for (const a of props) {
     a.m.visible = a.b.isEnabled();
@@ -492,9 +618,14 @@ function frame(now: number) {
     a.m.visible = p.z > -294;
   }
   camera.position.x += (p.x * 0.9 - camera.position.x) * 0.25;
-  camera.position.z = p.z + (innerWidth < innerHeight ? 9 : 7);
-  camera.position.y = 4.72 + (shake ? impact * (Math.random() - 0.5) : 0);
+  camera.position.z = p.z + (innerWidth < innerHeight ? 10.3 : 7.46);
+  camera.position.y = 4.78 + (shake ? impact * (Math.random() - 0.5) : 0);
   camera.lookAt(p.x, 1.38, p.z - 5);
+  game.follow(p.z - 6);
+  const fov = me.boost ? 72 : 60 + Math.max(0, -me.b.linvel().z) * 0.17;
+  camera.fov += 0.13 * (fov - camera.fov);
+  camera.updateProjectionMatrix();
+  el("hud").classList.toggle("boost", me.boost > 0);
   renderer.render(scene, camera);
   const rank = 1 + racers.filter((r) => r.b.translation().z < p.z).length;
   el("rank").classList.remove("urgent");

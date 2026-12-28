@@ -1,4 +1,6 @@
 import * as T from "three";
+import { lighting, raceFloor, plant } from "./stage";
+import { bake, drum, soft } from "./art";
 import R from "@dimforge/rapier3d-compat";
 import {
   box,
@@ -21,10 +23,9 @@ export function office() {
     camera = new T.PerspectiveCamera(60, 1, 0.08, 105);
   scene.background = new T.Color(0x96dafa);
   scene.fog = new T.Fog(0xb9e0ff, 32, 95);
-  scene.add(new T.HemisphereLight(0xfffaff, 0xbad3ff, 1.85));
-  const sun = new T.DirectionalLight(0xffedd0, 2.1);
-  sun.position.set(7, 13, 5);
-  scene.add(sun);
+  const follow = lighting(scene, 18);
+  const windowLight = raceFloor();
+  const fern = plant();
   const world = new R.World({ x: 0, y: -24, z: 0 });
   function body(
     x: number,
@@ -95,7 +96,12 @@ export function office() {
           -0.41;
     }
     tile(dark, x, 1.12, -s + 0.52, 1, 0.07, 0.34);
-    tile(gold, x + 1, 1.24, -s + 0.3, 0.43, 0.32, 0.43);
+    // Lunch tiffins and stationery
+    tile(gold, x + 1, 1.24, -s + 0.3, 0.45, 0.32, 0.43);
+    tile(0xe15f21, x + 1, 1.4, -s + 0.3, 0.5, 0.076, 0.47);
+    tile(white, x - 0.99, 1.13, -s + 0.26, 0.6, 0.049, 0.72).rotation.y = 0.19;
+    tile(0x146198, x - 1, 1.18, -s + 0.26, 0.06, 0.05, 0.63).rotation.y = 0.39;
+    tile(0x152840, x, 1.08, -s + 0.06, 1.15, 0.13, 0.46);
     tile(0x288cab, x, 1, -s - 0.83, 3.2, 2, 0.15);
   }
   // Distinct floor, trim and ceiling colours lead into each department.
@@ -125,13 +131,32 @@ export function office() {
       0x485569,
     ][section];
     tile(floor, 0, -0.07, -s, 32, 0.12, 4);
+    if (s % 8 === 0) {
+      const path = new T.Mesh(
+        new T.PlaneGeometry(16, 8),
+        new T.MeshStandardMaterial({
+          map: windowLight,
+          color: new T.Color(floor).lerp(new T.Color(0xffffff), 0.47),
+          roughness: 0.46,
+        }),
+      );
+      path.receiveShadow = true;
+      path.rotation.x = -Math.PI / 2;
+      path.position.set(0, 0, -s - 2);
+      scene.add(path);
+    }
     tile(s % 8 ? 0x263955 : 0x324869, 0, 7, -s, 31, 0.2, 4);
+    tile(0x192a46, 0, 6.87, -s + 1.99, 27, 0.08, 0.15);
+    for (let k = -3; k <= 3; k++)
+      tile(0x192a46, k * 3, 6.86, -s, 0.074, 0.08, 4);
     tile(0x435779, 0, -0.012, -s, 30, 0.02, 0.04);
     for (const a of [-1, 1]) {
-      tile(white, a * 4, 6.85, -s, 0.48, 0.1, 3);
+      tile(0x15273e, a * 4, 6.77, -s, 0.698, 0.24, 3.21);
+      tile(white, a * 4, 6.62, -s, 0.48, 0.1, 3);
+      tile(0x283553, a * 8, 6.69, -s, 0.84, 0.44, 4);
       tile(trim, a * 7.53, 0.012, -s, 0.5, 0.02, 3.96);
       tile(trim, a * 8.1, 0.73, -s, 0.31, 0.16, 4);
-      tile(trim, a * 8, 6.65, -s, 0.4, 0.42, 4);
+      tile(trim, a * 8, 6.44, -s, 0.4, 0.42, 4);
       tile(0x162e4d, a * 14, 4.6, -s, 0.2, 0.17, 4);
       tile(0x162e4d, a * 14, 1.7, -s, 0.2, 0.17, 4);
       if (s % 8 === 0) {
@@ -150,7 +175,15 @@ export function office() {
       }
       tile(0x547599, a * 8.15, 0.33, -s, 0.3, 0.66, 4);
       tile(white, a * 14, 3, -s, 0.3, 7, 0.26);
-      tile(0x74b6dc, a * 17, 0, -s, 4, 3 + 2 * Math.cos(s), 3.9);
+      const height = 4 + Math.cos(s) * 2.2;
+      tile(0x629dcc, a * 19, height / 2, -s, 5, height, 3.92);
+      for (let j = 1; j < height; j++)
+        tile(0xa3e1ff, a * 16.48, j, -s, 0.05, 0.44, 3.56);
+      if (s % 16 === 0) {
+        const pot = fern.clone();
+        pot.position.set(a * 8.58, 0, -s + 2);
+        scene.add(pot);
+      }
       if (s % 8 !== 0) continue;
       const x = a * 10;
       if (s >= 320) {
@@ -218,7 +251,7 @@ export function office() {
     "EXIT   ↑",
   ];
   names.forEach((name, i) => {
-    const s = [-4, 36, 64, 106, 144, 208, 230, 288, 320, finish][i];
+    const s = [-12, 36, 64, 106, 144, 208, 230, 288, 320, finish][i];
     for (const side of [-1, 1])
       for (let j = 0; j < 3; j++)
         for (const sign of [-1, 1])
@@ -264,13 +297,35 @@ export function office() {
     const { b } = body(px, 0.8, s + 4, 1.4, 1.5, 1.4, "prop");
     if (kind === "chair") {
       const g = new T.Group();
-      g.position.y = -0.74;
-      m.add(g);
       seat(g, 0xf74550);
+      const chair = bake(g);
+      chair.position.y = -0.74;
+      m.add(chair);
     } else {
-      box(m, kind === "box" ? 0xc07936 : 0x009879, 0, 0, 0, 1.4, 1.5, 1.4);
-      box(m, kind === "box" ? 0xffcc80 : dark, 0, 0.49, 0, 1.45, 0.21, 1.45);
+      if (kind === "box") {
+        soft(m, 0xc87825, 0, 0, 0, 1.4, 1.5, 1.4);
+        box(m, 0xffcf7c, 0, 0, 0, 0.32, 1.53, 1.43);
+        box(m, white, 0.28, 0.2, 0.728, 0.59, 0.39, 0.01);
+        for (let k = 0; k < 6; k++)
+          box(m, dark, 0.11 + k * 0.063, 0.24, 0.741, 0.04, 0.19, 0.01);
+      } else {
+        drum(m, 0x008976, 0, 0, 0, 1.39, 1.5, 1.39);
+        drum(m, dark, 0, 0.65, 0, 1.48, 0.17, 1.48);
+        drum(m, dark, 0, 0.748, 0, 1.22, 0.052, 1.22);
+        for (let j = 0; j < 12; j++)
+          box(
+            m,
+            0x00bc9d,
+            Math.sin(j * 0.524) * 0.69,
+            -0.03,
+            Math.cos(j * 0.524) * 0.69,
+            0.058,
+            1,
+            0.058,
+          );
+      }
     }
+    m.traverse((o) => (o.castShadow = true));
     props.push({ b, m, start: new T.Vector3(px, 0.8, -s - 4), kind });
     if (kind === "box") b.setEnabled(false);
     if (j % 2) {
@@ -317,13 +372,22 @@ export function office() {
     label(m, "LIFT   01", 0, 0, 0.3, 4);
     gates.push({ side, m, b: body(side * 12, 3, 294, 8, 6, 0.6, "gate").b });
   }
+  const glowPad = new T.RingGeometry(0.92, 1.055, 28);
+  const glows = [gold, 0xff258f, cyan].map(
+    (color) =>
+      new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 }),
+  );
   for (let i = 0; i < 16; i++)
     for (const x of [-5, 0, 5]) {
       const s = 12 + i * 22,
         id = (i + x + 6) % 3,
         m = new T.Group();
       scene.add(m);
-      m.add(pickupBadge(id));
+      const badge = pickupBadge(id);
+      const pad = new T.Mesh(glowPad, glows[id]);
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.y = -0.909;
+      m.add(badge, pad);
       m.position.set(x, 1, -s);
       pickups.push({ m, x, s, id });
     }
@@ -341,10 +405,19 @@ export function office() {
       p.updateMatrix();
       batch.setMatrixAt(i, p.matrix);
     });
+    batch.castShadow = ![
+      0x263955,
+      0x324869,
+      0x192a46,
+      0x15273e,
+      0x283553,
+      white,
+    ].includes((material as T.MeshStandardMaterial).color.getHex());
+    batch.receiveShadow = true;
     scene.add(batch);
   }
   const racers = colors.map((_, i) => {
-    const { m, shadow, halo } = rider(scene, i);
+    const { m, shadow, halo, animate } = rider(scene, i);
     const x = [0, -4, 4, 6][i],
       { b, col } = body(x, 0.85, 0, 1.66, 1.7, 1.66, "driver");
     b.lockRotations(true, true);
@@ -354,6 +427,7 @@ export function office() {
       col,
       x,
       halo,
+      animate,
       shadow,
       name: ["You", "Neha", "Raj", "Dev"][i],
       item: -1,
@@ -365,6 +439,7 @@ export function office() {
   });
   return {
     scene,
+    follow,
     camera,
     world,
     racers,

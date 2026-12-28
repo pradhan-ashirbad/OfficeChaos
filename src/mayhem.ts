@@ -1,6 +1,6 @@
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { bake } from "./art";
 import { box, label, rider, seat, dark, white, cyan, gold } from "./art";
 import { record } from "./analytics";
 
@@ -29,27 +29,6 @@ const palette: Record<Kind, number> = {
 };
 export const duration = 60;
 const radius = 18;
-const paint = new T.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.78,
-});
-
-// Bake each furniture design once, then share it across the floor.
-function bake(group: T.Group) {
-  group.updateMatrixWorld();
-  const parts: T.BufferGeometry[] = [];
-  group.traverse((o) => {
-    if (!(o instanceof T.Mesh)) return;
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    g.applyMatrix4(o.matrixWorld);
-    const count = g.getAttribute("position").count;
-    const tint = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) o.material.color.toArray(tint, 3 * i);
-    g.setAttribute("color", new T.BufferAttribute(tint, 3));
-    parts.push(g);
-  });
-  return new T.Mesh(mergeGeometries(parts), paint);
-}
 function model(kind: Kind) {
   const g = new T.Group();
   switch (kind) {
