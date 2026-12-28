@@ -17,46 +17,9 @@ section {
   inset: 0;
   z-index: 1;
 }
-#menu {
-  background:
-    linear-gradient(90deg, #051535a6, transparent 65%),
-    url(/cover.webp) center/cover;
-  --u: min(1vh, 0.78vw);
-  padding: calc(9 * var(--u)) 0 0 8vw;
-}
-.logo,
-nav {
-  width: calc(51 * var(--u));
-  text-align: center;
-  transform: rotate(-5deg) skew(-11deg);
-}
-h1 {
-  margin: 0;
-  font: calc(16 * var(--u))/0.99 Anton;
-  letter-spacing: -0.025em;
-  -webkit-text-stroke: 0.068em #09132c;
-  paint-order: stroke fill;
-  filter: drop-shadow(0.025em 0.05em #07122a);
-}
 span,
 #touch button:last-child {
   color: #ffda26;
-}
-strong {
-  display: inline-block;
-  background: #fa4a25;
-  letter-spacing: 0.1em;
-  font-size: calc(3.3 * var(--u));
-  padding: 0.08em 0.8em;
-  box-shadow: 4px 5px #081330;
-  margin-top: 0.25em;
-}
-nav {
-  transform: skew(-10deg);
-  width: calc(36 * var(--u));
-  margin: calc(6 * var(--u)) 0 0 calc(7 * var(--u));
-  display: grid;
-  gap: calc(0.95 * var(--u));
 }
 button,
 select {
@@ -70,20 +33,6 @@ select {
   padding: 0.35em 0.7em;
   box-shadow: 0 4px #050f26;
 }
-nav button {
-  text-align: left;
-  font-size: calc(2.7 * var(--u));
-  letter-spacing: 0.04em;
-}
-i {
-  display: inline-block;
-  text-align: center;
-  width: 1.6em;
-  margin-right: 0.55em;
-  font-style: normal;
-  color: #71e5ff;
-}
-#play,
 .primary {
   background: #ffda27;
   color: #101835;
@@ -92,13 +41,6 @@ i {
     0 5px #f48b13,
     0 9px #07122a;
 }
-#play i {
-  color: inherit;
-  font-size: 0.68em;
-}
-nav b {
-  margin-left: auto;
-}
 button:hover {
   filter: brightness(1.23);
   translate: 3px;
@@ -106,21 +48,12 @@ button:hover {
 button:active {
   translate: 0 3px;
 }
-#settings,
 #pause {
   position: absolute;
   right: 3%;
   top: 4%;
   font: bold 28px Arial;
   padding: 7px 11px;
-}
-footer {
-  position: absolute;
-  bottom: 3%;
-  left: 4%;
-  font-size: max(13px, calc(2 * var(--u)));
-  letter-spacing: 0.12em;
-  color: #a5eaff;
 }
 dialog,
 #stats,
@@ -222,31 +155,9 @@ aside i {
     font-size: 16px;
     padding: 7px;
   }
-  #settings,
   #pause {
     top: 2%;
     font-size: 21px;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
-  #menu {
-    --u: min(1vh, 1.43vw);
-    background-position: 65% center;
-    padding-left: 4vw;
-    padding-top: 10vh;
-  }
-  nav {
-    margin-top: clamp(12px, 10vh, 120px);
-    width: max(228px, calc(36 * var(--u)));
-  }
-  #menu:before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(transparent 40%, #04132bee);
-  }
-  nav button {
-    font-size: 18px;
   }
 }
 @media (max-width: 550px) {
@@ -260,30 +171,6 @@ aside i {
   #notice {
     top: 14%;
   }
-}
-#play,
-#mayhem {
-  display: flex;
-  align-items: center;
-  font: calc(3.3 * var(--u))/1 Anton;
-  padding: 0.45em 0.55em;
-  margin-bottom: 0.3em;
-  white-space: nowrap;
-}
-#mayhem {
-  background: #fa4426;
-  border-color: #ff966b;
-  box-shadow:
-    0 5px #a72728,
-    0 9px #07122a;
-}
-#mayhem i {
-  color: #fff198;
-}
-#play i,
-#mayhem i {
-  width: 1em;
-  margin-right: 0.4em;
 }
 #stats {
   display: flex;
@@ -428,24 +315,6 @@ aside i:first-child {
     top: 24%;
   }
 }
-@media (max-aspect-ratio: 1/1) {
-  #play,
-  #mayhem {
-    font-size: 21px;
-  }
-}
-@media (max-height: 670px) and (max-aspect-ratio: 1/1) {
-  #menu {
-    padding-top: 4vh;
-    --u: min(0.83vh, 1.3vw);
-  }
-  nav {
-    margin-top: 5vh;
-  }
-  nav button {
-    font-size: 15px;
-  }
-}
 #map {
   display: none;
   position: absolute;
@@ -485,20 +354,6 @@ aside i:first-child {
   }
   #stats {
     font-size: 14px;
-  }
-}
-@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
-  nav {
-    width: max(165px, calc(36 * var(--u)));
-    margin-top: 4vh;
-  }
-  #play,
-  #mayhem {
-    font-size: 3.6vh;
-  }
-  footer {
-    font-size: 10px;
-    bottom: 1%;
   }
 }
 #fight-ui,

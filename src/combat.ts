@@ -50,7 +50,13 @@ export type Missile = Point & {
   hit: Set<number>;
   bounced: boolean;
 };
-export type Impact = Point & { text: string; color: number; power: number };
+export type Impact = Point & {
+  text: string;
+  color: number;
+  power: number;
+  fileDrop?: boolean;
+  hit?: { target: number; weapon: Item | "charge" | "punch"; ko: boolean };
+};
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const position = ({ x, z }: Point) => ({ x, z });
 const clamp = (x: number, bound: number) =>
@@ -192,6 +198,7 @@ export function combat(
     impact({
       ...position(o),
       text: !o.hp ? "K.O.!" : "−" + dealt,
+      hit: { target: o.id, weapon, ko: !o.hp },
       color: o.id ? 0xffde34 : 0xff4366,
       power: o.hp ? 0.62 : 1,
     });
@@ -347,7 +354,13 @@ export function combat(
         if (progress < 1) continue;
         if (distance(player, shot) < 2.32)
           hit(player, boss, Math.round(15 * factor), "file", 0.15);
-        impact({ ...position(shot), color: 0xf93760, text: "", power: 0.46 });
+        impact({
+          ...position(shot),
+          color: 0xf93760,
+          text: "",
+          power: 0.46,
+          fileDrop: true,
+        });
       } else {
         // The mouse ricochets once, the keyboard cuts through the line, the printer splashes.
         const victim = rivals.find(

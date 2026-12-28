@@ -1,7 +1,8 @@
 import * as T from "three";
+import { paperwork } from "./paper";
 import R from "@dimforge/rapier3d-compat";
-import { bake } from "./art";
-import { box, label, rider, seat, dark, white, cyan, gold } from "./art";
+import { pop, say, react, drawComics } from "./comic";
+import { bake, box, label, rider, seat, dark, white, cyan, gold } from "./art";
 import { record } from "./analytics";
 
 const points = {
@@ -201,6 +202,7 @@ export function mayhem(map: HTMLCanvasElement) {
   sun.position.set(-8, 14, 5);
   scene.add(sun);
   room(scene);
+  const paper = paperwork(scene);
   const world = new R.World({ x: 0, y: 0, z: 0 });
   const body = world.createRigidBody(
     R.RigidBodyDesc.dynamic().setTranslation(0, 0.85, 8).lockRotations(),
@@ -221,7 +223,7 @@ export function mayhem(map: HTMLCanvasElement) {
         .setRestitution(0.55),
     );
   }
-  const { m, shadow, halo } = rider(scene, 0);
+  const { m, shadow, halo, animate } = rider(scene, 0);
   // A short tapering trail keeps the chair visible in a burst of paperwork.
   const trail = Array.from({ length: 9 }, (_, i) => {
     const disc = new T.Mesh(
@@ -362,6 +364,7 @@ export function mayhem(map: HTMLCanvasElement) {
   function reset() {
     score = hits = combo = peak = 0;
     expires = ready = impact = heading = until = 0;
+    paper.reset();
     previous = undefined;
     wave = 1;
     caption = "";
@@ -408,6 +411,23 @@ export function mayhem(map: HTMLCanvasElement) {
     record("destroy", { kind, chain, combo, award });
     for (const child of t.children)
       child.due = Math.min(child.due, time + 0.08);
+    if (kind === "files" || kind === "printer") paper.toss(x, z);
+    if (kind === "printer") {
+      pop(x, 3, z, "KABOOM!", "#ff4280");
+      say("furious", [
+        "We just bought that!",
+        "My boarding pass!",
+        "Print that again, I dare you!",
+      ]);
+      react("laugh");
+    } else if (!chain || combo % 6 === 0) {
+      pop(
+        x,
+        y + 2,
+        z,
+        kind === "glass" ? "CRASH!" : kind === "keyboard" ? "CLACK!" : "BAM!",
+      );
+    }
     if (kind === "printer") {
       pulse(x, z, 6.6, pink);
       blast(x, z, 6.6, time);
@@ -432,6 +452,13 @@ export function mayhem(map: HTMLCanvasElement) {
     const { x, z } = body.translation();
     blast(x, z, 6.3, time);
     pulse(x, z, 6.3, gold);
+    pop(x, 2.7, z, "SLAM!", "#22f4d7");
+    react("laugh");
+    say(
+      "tease",
+      ["Work from home it is!", "Clean desk policy!", "IT will fix it."],
+      1,
+    );
     ready = time + 5;
     record("power", { name: "Desk Slam" });
   }
@@ -449,6 +476,7 @@ export function mayhem(map: HTMLCanvasElement) {
     const pos = body.translation();
     trail[0].position.set(pos.x, 0.09, pos.z);
     world.step();
+    paper.update(dt);
     // Collect contacts before changing any collider in Rapier.
     const contacts: Target[] = [];
     world.intersectionPairsWith(bumper, (col) => {
@@ -509,6 +537,15 @@ export function mayhem(map: HTMLCanvasElement) {
   function render(renderer: T.WebGLRenderer, time: number, shake: boolean) {
     const p = body.translation();
     m.position.set(p.x, 0, p.z);
+    const velocity = body.linvel();
+    animate(
+      time,
+      Math.hypot(velocity.x, velocity.z) / 15,
+      0,
+      false,
+      impact / 0.38,
+      velocity.x * 0.012,
+    );
     shadow.position.set(p.x, 0.1, p.z);
     halo.visible = time >= ready;
     let count = 0;
@@ -541,6 +578,7 @@ export function mayhem(map: HTMLCanvasElement) {
     drawMap(p.x, p.z);
 
     renderer.render(scene, camera);
+    drawComics(camera);
     return {
       score,
       hits,

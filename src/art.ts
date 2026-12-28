@@ -212,22 +212,33 @@ export const hero = 0,
   manager = 4,
   rival = 5;
 export const accents = [...colors, 0xef1656, 0x8836ff];
-const skins = [0xce7240, 0x9e5035, 0xc98656, 0xb76037, 0xbe633c, 0x9f4f31];
+const skins = [0xec8950, 0xb56442, 0xd59161, 0xca7140, 0xdf8148, 0xd8743b];
 function face(i: number) {
   const h = new T.Group(),
     skin = skins[i],
     c = accents[i];
+  const eyes = new T.Group(),
+    mouth = new T.Group();
   // Round cheeks and a flattened jaw, with hair sculpted over the brow.
-  oval(h, skin, 0, 0, 0, 1.5, 1.53, 1.35);
+  oval(
+    h,
+    skin,
+    0,
+    i === manager ? 0.083 : 0,
+    0,
+    1.5,
+    i === manager ? 1.705 : 1.53,
+    1.35,
+  );
   oval(h, skin, 0, -0.23, 0.04, 1.4, 1, 1.26);
   oval(h, skin, 0, -0.2, 0.69, 0.22, 0.185, 0.2);
   for (const a of [-1, 1]) {
     oval(h, skin, a * 0.715, -0.105, 0, 0.28, 0.39, 0.245);
     oval(h, 0x8b422d, a * 0.765, -0.09, 0.083, 0.13, 0.2, 0.107);
-    oval(h, white, a * 0.302, -0.058, 0.6, 0.366, 0.382, 0.15);
-    oval(h, ink, a * 0.269, -0.066, 0.672, 0.194, 0.278, 0.07);
-    oval(h, white, a * 0.24, -0.012, 0.703, 0.061, 0.072, 0.022);
-    oval(h, hair, a * 0.31, 0.175, 0.637, 0.408, 0.1, 0.1).rotation.z =
+    oval(eyes, white, a * 0.302, 0, 0.6, 0.448, 0.422, 0.174);
+    oval(eyes, ink, a * 0.28, -0.008, 0.69, 0.214, 0.295, 0.077);
+    oval(eyes, white, a * 0.24, 0.058, 0.726, 0.077, 0.086, 0.023);
+    oval(h, hair, a * 0.31, 0.208, 0.651, 0.464, 0.128, 0.111).rotation.z =
       a * (i >= 4 ? 0.4 : 0.19);
     if (i === 0 || i === 4) {
       const lens = box(
@@ -240,25 +251,64 @@ function face(i: number) {
         1,
         1,
       );
-      lens.geometry = new T.TorusGeometry(0.255, 0.04, 7, 28);
-      lens.scale.set(1, 0.89, 1);
+      lens.geometry = new T.TorusGeometry(0.273, 0.042, 7, 28);
+      lens.scale.set(1, 0.88, 1);
       box(h, ink, a * 0.597, 0.02, 0.33, 0.063, 0.084, 0.7).rotation.y =
         -a * 0.13;
     }
   }
   if (i === 0 || i === 4) box(h, ink, 0, -0.03, 0.714, 0.155, 0.068, 0.048);
-  if (i === 4) {
-    for (const a of [-1, 1])
-      oval(h, hair, a * 0.15, -0.323, 0.647, 0.41, 0.15, 0.16).rotation.z =
-        -a * 0.3;
-    oval(h, ink, 0, -0.48, 0.531, 0.24, 0.103, 0.1);
+  if (i === manager) {
+    // Sweeping moustache halves frame a permanently outraged mouth.
+    for (const a of [-1, 1]) {
+      tube(
+        h,
+        hair,
+        0.09,
+        [a * 0.02, -0.28, 0.726],
+        [a * 0.21, -0.29, 0.688],
+        [a * 0.39, -0.36, 0.589],
+        [a * 0.46, -0.465, 0.47],
+      );
+      oval(h, hair, a * 0.19, -0.314, 0.688, 0.474, 0.193, 0.189).rotation.z =
+        -a * 0.26;
+    }
+    oval(mouth, ink, 0, 0, 0, 0.53, 0.235, 0.145);
+    soft(mouth, white, 0, 0.058, 0.072, 0.392, 0.067, 0.044);
+    oval(mouth, 0xfb4766, 0, -0.073, 0.052, 0.26, 0.071, 0.053);
   } else {
-    oval(h, 0x591c28, 0, -0.403, 0.588, 0.453, 0.194, 0.11).rotation.z = 0.1;
-    oval(h, white, 0, -0.37, 0.64, 0.353, 0.078, 0.043).rotation.z = 0.1;
+    // A curved grin follows the rounded cheeks, with a lip, teeth and tongue.
+    oval(mouth, 0x4a0b24, 0, -0.028, 0.019, 0.63, 0.296, 0.15);
+    tube(
+      mouth,
+      0x4a0b24,
+      0.046,
+      [-0.329, 0.113, -0.014],
+      [0, 0.037, 0.081],
+      [0.324, 0.127, -0.014],
+    );
+    tube(
+      mouth,
+      white,
+      0.039,
+      [-0.268, 0.09, 0.033],
+      [0, 0.033, 0.115],
+      [0.274, 0.104, 0.033],
+    );
+    oval(mouth, 0xff4566, 0, -0.102, 0.084, 0.294, 0.097, 0.064);
   }
-  const base = i === 5 ? 0x301756 : hair;
-  oval(h, base, 0, 0.292, -0.137, 1.65, 1.33, 1.4);
-  oval(h, base, 0, 0.037, -0.365, 1.53, 1.15, 0.91);
+  const base = i === rival ? 0x411484 : hair;
+  if (i !== manager) oval(h, base, 0, 0.292, -0.137, 1.65, 1.33, 1.4);
+  oval(
+    h,
+    base,
+    0,
+    i === manager ? -0.12 : 0.037,
+    -0.365,
+    1.53,
+    i === manager ? 0.82 : 1.15,
+    0.91,
+  );
   for (const a of [-1, 1])
     oval(h, base, a * 0.66, 0.275, 0.165, 0.262, 0.78, 0.524).rotation.z =
       -a * 0.18;
@@ -271,7 +321,19 @@ function face(i: number) {
     oval(h, c, 0, 0.435, -0.655, 1.58, 0.167, 1.05);
     drum(h, white, 0, 1.07, 0, 0.145, 0.09, 0.145);
   } else if (i === 4) {
-    oval(h, base, 0, 0.564, 0.32, 1.6, 0.58, 0.85);
+    for (const a of [-1, 1]) {
+      oval(h, hair, a * 0.73, 0.318, -0.07, 0.49, 0.63, 0.79).rotation.z =
+        -a * 0.59;
+      oval(h, hair, a * 0.74, 0.408, -0.19, 0.51, 0.47, 0.68);
+      tube(
+        h,
+        hair,
+        0.039,
+        [-0.32, 0.86, 0.19],
+        [-0.1, 0.93, 0.09],
+        [0.19, 0.91, a * 0.076],
+      );
+    }
     for (const a of [-1, 1])
       oval(h, 0x81748a, a * 0.692, 0.26, 0.203, 0.205, 0.38, 0.26);
   } else {
@@ -279,7 +341,7 @@ function face(i: number) {
       const x = j * 0.289 - 0.58;
       oval(
         h,
-        j % 2 ? base : i === 5 ? 0x452570 : 0x2b1e36,
+        j % 2 ? base : i === 5 ? 0x7321ca : 0x31243f,
         x,
         0.68 + 0.11 * Math.cos(x * 4),
         0.305,
@@ -292,6 +354,25 @@ function face(i: number) {
       oval(h, base, 0.53, 0.69, 0.23 - j * 0.31, 0.34, 0.96, 0.57).rotation.z =
         -0.88;
     if (i === 0) {
+      tube(
+        h,
+        hair,
+        0.13,
+        [-0.67, 0.478, 0.34],
+        [-0.39, 0.69, 0.57],
+        [0.12, 0.86, 0.52],
+        [0.38, 1.13, 0.38],
+        [0.306, 1.276, 0.21],
+      );
+      tube(
+        h,
+        0x46304d,
+        0.047,
+        [-0.578, 0.54, 0.454],
+        [-0.39, 0.778, 0.66],
+        [0.101, 0.924, 0.592],
+        [0.255, 1.07, 0.463],
+      );
       // Swept locks, visible from behind the chair as well as head-on.
       for (let k = 0; k < 6; k++) {
         const part = oval(
@@ -343,7 +424,17 @@ function face(i: number) {
       drum(h, cyan, a * 1.05, -0.02, 0, 0.325, 0.02, 0.325).rotation.z = 1.57;
     }
   }
-  return bake(h);
+  const model = new T.Group(),
+    gaze = bake(eyes),
+    grin = bake(mouth);
+  gaze.position.y = -0.055;
+  grin.position.set(
+    0,
+    i === manager ? -0.478 : -0.407,
+    i === manager ? 0.559 : 0.578,
+  );
+  model.add(bake(h), gaze, grin);
+  return { model, gaze, grin };
 }
 
 // Local +Z faces forward. Independent pivots keep feet and hands attached during attacks.
@@ -356,7 +447,8 @@ export function person(i: number, seated = false) {
     shirt = i === 4 ? 0x26345a : i === 0 ? white : c;
   const g = new T.Group();
   const head = face(i);
-  neck.add(head);
+  neck.add(head.model);
+  if (i === manager) neck.scale.set(1.12, 1.03, 1.08);
   const belt = 0x21213a;
   soft(g, 0x202f52, 0, 0.015, 0, 0.948, 0.39, 0.675);
   soft(g, shirt, 0, 0.613, 0, 1.055, 1.112, 0.747);
@@ -378,11 +470,13 @@ export function person(i: number, seated = false) {
   soft(g, dark, -0.31, 0.59, 0.394, 0.239, 0.316, 0.035);
   box(g, white, -0.31, 0.581, 0.417, 0.208, 0.231, 0.011);
   box(g, c, -0.31, 0.66, 0.428, 0.208, 0.06, 0.01);
-  torso.add(bake(g));
+  const suit = bake(g);
+  if (i === manager) suit.scale.set(1.31, 1, 1.24);
+  torso.add(suit);
   const arms: T.Group[] = [],
     legs: T.Group[] = [];
   for (const a of [-1, 1]) {
-    const shoulder = group(torso, a * 0.566, 0.919, 0);
+    const shoulder = group(torso, a * (i === manager ? 0.7 : 0.566), 0.919, 0);
     const arm = new T.Group();
     oval(arm, shirt, 0, -0.138, 0, 0.406, 0.59, 0.444);
     drum(arm, i === 4 ? white : shirt, 0, -0.325, 0, 0.431, 0.144, 0.432);
@@ -429,6 +523,13 @@ export function person(i: number, seated = false) {
     torso.rotation.z = lean + hit * 0.32;
     neck.rotation.y = 0.105 * Math.sin(t * 3 + i);
     neck.rotation.x = (seated ? -0.08 : -0.23) + 0.038 * bob + hit * 0.235;
+    // Stretch on impact, then settle back to the normal blink and grin.
+    const blink = Math.pow(Math.max(0, Math.cos(2.7 * t + 1.4 * i)), 135);
+    head.gaze.scale.y = hit > 0 ? 1 + hit * 0.38 : 1 - 0.9 * blink;
+    head.grin.scale.y = 0.86 + 0.14 * bob + hit * 0.68 + swing * 0.42;
+    head.grin.rotation.z = 0.07 * bob + 0.14 * hit;
+    neck.rotation.z = Math.sin(t * 39) * 0.24 * hit - lean * 0.34;
+    neck.scale.y = (i === manager ? 1.03 : 1) + hit * 0.22;
     if (!seated) {
       torso.rotation.y = stride * 0.145 + swing * 0.48;
       legs[0].rotation.x = stride * 0.87;
@@ -437,10 +538,33 @@ export function person(i: number, seated = false) {
       arms[1].rotation.x = -0.35 - stride * 0.65 - 0.65 * swing;
       arms[0].rotation.z = -0.24 - 0.15 * swing;
       arms[1].rotation.z = 0.24;
+      if (hit > 0) {
+        arms[0].rotation.z -= hit * 1.78;
+        arms[1].rotation.z += hit * 1.78;
+      }
     }
     mat.emissive.setRGB(hit * 1.3, hit * 0.35, hit * 0.069);
   }
-  return { m, torso, neck, arms, animate };
+  function taunt(t: number) {
+    const beat = Math.sin(10 * t + i);
+    neck.rotation.z = beat * 0.16;
+    neck.rotation.y = 0.17 * Math.sin(t * 4);
+    neck.rotation.x = -0.05 + beat * 0.07;
+    head.grin.scale.y = 1.1 + 0.31 * beat;
+    torso.position.y += Math.abs(beat) * 0.108;
+    if (i === manager) {
+      for (const [j, arm] of arms.entries()) {
+        arm.rotation.x = -1.8 + (j ? 1 : -1) * beat * 0.74;
+        arm.rotation.z = (j ? 1 : -1) * 0.83;
+      }
+      torso.rotation.y = beat * 0.29;
+    } else {
+      torso.rotation.z = beat * 0.12;
+      arms[1].rotation.x = -0.48;
+      arms[1].rotation.z = 1.99 + 0.32 * beat;
+    }
+  }
+  return { m, torso, neck, arms, animate, taunt };
 }
 export function seat(g: T.Group, c: number) {
   const metal = 0x7a99b7;
@@ -483,6 +607,15 @@ export function rider(scene: T.Scene, i: number) {
   seat(chair, c);
   m.add(bake(chair));
   const driver = person(i, true);
+  // The little chai mug is raised towards the camera during the starting grid shot.
+  const cup = new T.Group();
+  drum(cup, gold, 0, 0.15, 0, 0.39, 0.4, 0.39);
+  drum(cup, 0x5f2816, 0, 0.357, 0, 0.34, 0.01, 0.34);
+  const handle = box(cup, gold, 0.197, 0.16, 0, 1, 1, 1);
+  handle.geometry = new T.TorusGeometry(0.114, 0.034, 8, 16);
+  const chai = bake(cup);
+  driver.arms[1].add(chai);
+  chai.position.set(0.07, -0.968, 0.365);
   driver.m.rotation.y = Math.PI;
   driver.m.position.z = -0.189;
   m.add(driver.m);
@@ -519,6 +652,14 @@ export function rider(scene: T.Scene, i: number) {
     lean: number,
   ) {
     driver.animate(time, pace, swing, held, hit, lean);
+    chai.visible = time < -1 && i === hero;
+    if (time < -1) {
+      driver.taunt(time);
+      chai.quaternion.copy(driver.arms[1].quaternion).invert();
+    } else {
+      driver.arms[1].rotation.set(-0.78, 0, 0.15 + hit * 1.86);
+      driver.arms[0].rotation.set(-0.78, 0, -0.15 - hit * 1.86);
+    }
     const pos = ribbon.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const t = Math.floor(i / 2) / 10;

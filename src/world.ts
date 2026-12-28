@@ -1,4 +1,5 @@
 import * as T from "three";
+import { paperwork } from "./paper";
 import { lighting, raceFloor, plant } from "./stage";
 import { bake, drum, soft } from "./art";
 import R from "@dimforge/rapier3d-compat";
@@ -26,6 +27,7 @@ export function office() {
   const follow = lighting(scene, 18);
   const windowLight = raceFloor();
   const fern = plant();
+  const paper = paperwork(scene);
   const world = new R.World({ x: 0, y: -24, z: 0 });
   function body(
     x: number,
@@ -224,6 +226,34 @@ export function office() {
     }
     tile(white, 0, 0.01, -s, 0.13, 0.018, 1.8);
   }
+  // The grid camera looks back at the lift lobby while the riders wave.
+  tile(0x22366d, 0, 3, 18, 28, 8, 0.3);
+  tile(0x7395bc, 0, -0.07, 16, 31, 0.12, 4);
+  for (const x of [-10, -4.5, 4.5, 10]) {
+    tile(dark, x, 2.6, 17.72, 4.6, 5.4, 0.4);
+    for (const sign of [-1, 1]) {
+      tile(0x708fc4, x + sign * 1.02, 2.51, 17.48, 2, 4.9, 0.11);
+      tile(gold, x + sign * 0.37, 5.36, 17.43, 0.51, 0.09, 0.08).rotation.z =
+        sign * 0.28;
+    }
+    const fernAtLift = fern.clone();
+    fernAtLift.position.set(x - Math.sign(x) * 2.47, 0, 16.8);
+    scene.add(fernAtLift);
+  }
+  for (let i = -7; i <= 7; i++)
+    tile(0xff9355, i * 0.268, 3.11, 17.67, 0.15, 6.24, 0.43);
+  for (const x of [-5.6, 5.6]) {
+    const sign = label(
+      scene,
+      "NO FRIDAY DEPLOYS",
+      x,
+      4.35,
+      17.31,
+      4.8,
+      "#dd3046",
+    );
+    sign.rotation.y = Math.PI;
+  }
   for (let j = 0; j < 11; j++)
     tile(0x527791, -11, j * 0.36, -277 - j * 0.6, 4, 0.36, 0.6);
   for (const a of [-1, 1]) {
@@ -394,6 +424,37 @@ export function office() {
   for (let i = 0; i < 16; i++)
     for (let j = 0; j < 2; j++)
       tile((i + j) % 2 ? white : dark, i - 7.5, 0.022, -finish + j, 1, 0.03, 1);
+  // Colourful triangular office party bunting above the open track.
+  const flags = new T.Group();
+  const pennant = new T.ConeGeometry(0.5, 1, 3);
+  for (const s of [8, 60, 112, 210, 320, 374]) {
+    for (let j = 0; j < 19; j++) {
+      const x = (j - 9) * 0.85;
+      const flag = box(
+        flags,
+        [0xff4367, 0x25dfeb, 0xffbd16, 0x8352fa][j % 4],
+        x,
+        5.89 + 0.012 * x * x,
+        -s,
+        0.82,
+        1,
+        0.05,
+      );
+      flag.geometry = pennant;
+      box(
+        flags,
+        dark,
+        x,
+        6.38 + 0.012 * x * x,
+        -s,
+        0.9,
+        0.038,
+        0.042,
+      ).rotation.z = 0.024 * x;
+      flag.rotation.z = Math.PI + Math.sin(x) * 0.08;
+    }
+  }
+  scene.add(bake(flags));
   // Batch the stationary architecture by material.
   for (const material of materials.values()) {
     const parts = fixed.children.filter(
@@ -439,6 +500,7 @@ export function office() {
   });
   return {
     scene,
+    paper,
     follow,
     camera,
     world,

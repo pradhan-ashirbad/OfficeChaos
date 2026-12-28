@@ -1,4 +1,5 @@
 import * as T from "three";
+import { paperwork } from "./paper";
 import {
   bake,
   box,
@@ -21,6 +22,7 @@ import {
   type Impact,
   type Missile,
 } from "./combat";
+import { pop, say, react, drawComics } from "./comic";
 import { fightOffice } from "./stage";
 import { record } from "./analytics";
 
@@ -104,6 +106,7 @@ const clip = (v: number) => Math.max(0, Math.min(1, v));
 export function arena(root: HTMLElement) {
   const scene = new T.Scene();
   const backdrop = fightOffice(scene);
+  const paper = paperwork(scene);
   const camera = new T.PerspectiveCamera(40, 1, 0.1, 180);
   const models = {
     keyboard: prop("keyboard"),
@@ -122,6 +125,20 @@ export function arena(root: HTMLElement) {
     root.append(div);
     return div;
   });
+  const starPath = new T.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5;
+    const r = i % 2 ? 0.14 : 0.343;
+    const x = Math.sin(a) * r,
+      y = Math.cos(a) * r;
+    if (i === 0) starPath.moveTo(x, y);
+    else starPath.lineTo(x, y);
+  }
+  starPath.closePath();
+  const star = new T.Mesh(
+    new T.ShapeGeometry(starPath),
+    new T.MeshBasicMaterial({ color: 0xffeb18, side: T.DoubleSide }),
+  );
   const view = [0, manager, rival].map((id, index) => {
     const figure = person(id),
       base = new T.Group();
@@ -139,7 +156,19 @@ export function arena(root: HTMLElement) {
     held.position.set(-0.68, -1.28, 0.41);
     held.scale.setScalar(0.74);
     held.rotation.x = 0.98;
-    return { ...figure, base, shadow, ring, lock, held, fallen: 0 };
+    const stars = new T.Group();
+    for (let j = 0; j < 3; j++) {
+      const sparkle = star.clone();
+      const a = (j * 2 * Math.PI) / 3;
+      sparkle.position.set(
+        1.18 * Math.cos(a),
+        0.2 * Math.sin(a),
+        1.18 * Math.sin(a),
+      );
+      stars.add(sparkle);
+    }
+    scene.add(stars);
+    return { ...figure, base, shadow, ring, lock, held, stars, fallen: 0 };
   });
   // A pair of tapered arcs follows the attacking hand through a swing.
   const swoosh = new T.Group();
@@ -195,7 +224,67 @@ export function arena(root: HTMLElement) {
   const notes: { pos: T.Vector3; life: number; div: HTMLElement }[] = [];
   function burst(e: Impact) {
     jolt = Math.max(jolt, e.power * 0.28);
-    if (e.text) {
+    if (e.fileDrop || (e.hit && e.hit.weapon !== "file"))
+      paper.toss(e.x, e.z, e.hit?.ko ? 16 : 7);
+    if (e.hit) {
+      const { target, weapon, ko } = e.hit;
+      const words = {
+        charge: "DHADAAM!",
+        file: "THAP!",
+        keyboard: "CLACK!",
+        mouse: "BOINK!",
+        laptop: "THUNK!",
+        printer: "DHAM!",
+        punch: "POW!",
+      };
+      pop(
+        e.x,
+        2.3,
+        e.z,
+        ko ? "K.O.!" : words[weapon],
+        target ? "#ffda20" : "#ff4938",
+        ko ? "" : e.text,
+      );
+      if (!target) {
+        react("panic", 1.2);
+        say(
+          "panic",
+          weapon === "file"
+            ? ["Paper cut!", "I already signed that!", "So much paperwork!"]
+            : ["Arre bhai!", "Personal space, please!"],
+          2,
+        );
+      } else {
+        react("laugh", ko ? 2 : 0.7);
+        if (target === 1)
+          say(
+            "dizzy",
+            ko
+              ? ["I’ll be on sick leave…", "Escalating to my mummy!"]
+              : [
+                  "Is this your feedback?!",
+                  "I said send me a file!",
+                  "Where are my specs?!",
+                ],
+            ko ? 3 : 1,
+          );
+        else
+          say(
+            "shock",
+            ko
+              ? ["Tell them I’m on mute…", "I quit the group chat!"]
+              : [
+                  "Bhai, my headphones!",
+                  "I was just kidding!",
+                  "Why am I on CC?!",
+                ],
+            ko ? 3 : 1,
+          );
+      }
+    } else if (e.text === "BLOCKED") {
+      pop(e.x, 2.4, e.z, "CLINK!", "#56f5ff");
+      say("tease", ["Try the door, genius!"]);
+    } else if (e.text) {
       const div = document.createElement("div");
       div.textContent = e.text;
       div.style.color = hex(e.color);
@@ -271,12 +360,16 @@ export function arena(root: HTMLElement) {
   const portrait = () => innerWidth / innerHeight < 0.88;
   let previous: Gear | null = null;
   let finishDelay = 0;
+  let hrWarning = false,
+    chargeWarning = false;
 
   function reset(level: number) {
     fight = combat(level, burst, record);
     finishDelay = 0;
+    hrWarning = chargeWarning = false;
     jolt = 0;
     fx.replaceChildren();
+    paper.reset();
     notes.length = 0;
     for (const v of view) {
       v.fallen = 0;
@@ -286,9 +379,21 @@ export function arena(root: HTMLElement) {
     for (const r of rings) r.age = 1;
   }
   function step(dt: number, x: number, z: number) {
+    paper.update(dt);
     if (fight.state().over) finishDelay += dt;
     else if (portrait()) fight.step(dt, z, -x);
     else fight.step(dt, x, z);
+    const [, hr, colleague] = fight.actors;
+    if (hr.warning && !hrWarning)
+      say("furious", [
+        "Sign here!",
+        "Read the attachment!",
+        "Per my last email…",
+      ]);
+    if (colleague.warning && !chargeWarning)
+      say("charge", ["Move, yaar!", "I called dibs!", "Coming through!"]);
+    hrWarning = hr.warning > 0;
+    chargeWarning = colleague.warning > 0;
     for (const b of bits)
       if (b.life > 0) {
         b.life -= dt;
@@ -321,7 +426,8 @@ export function arena(root: HTMLElement) {
       : Math.max(innerHeight < 540 ? 41 : 36, 53.6 / aspect);
     const tilt = vertical ? 1.09 : 0.82;
     camera.aspect = aspect;
-    if (vertical)
+    const introduction = time < -1;
+    if (vertical && !introduction)
       camera.setViewOffset(
         innerWidth,
         innerHeight,
@@ -344,6 +450,20 @@ export function arena(root: HTMLElement) {
         kick * (Math.random() - 0.5),
       );
     camera.lookAt(0, 1, 0);
+    // Match the two countdown beats with each rival, then show the entire
+    // office before the first input. A rematch uses the same simulation clock.
+    if (introduction) {
+      const opponent = fight.actors[time < -2 ? 1 : 2];
+      const beat = time - Math.floor(time);
+      const side = Math.sign(opponent.x);
+      const closeUp = Math.max(6.9, 4.65 / aspect) - 0.48 * beat;
+      camera.position.set(
+        opponent.x - side * (0.84 - beat * 0.58),
+        2.61,
+        opponent.z + closeUp,
+      );
+      camera.lookAt(opponent.x, 2.42, opponent.z);
+    }
     camera.updateMatrixWorld();
     const enemy = fight.target();
     const [me, hr, colleague] = fight.actors;
@@ -396,6 +516,18 @@ export function arena(root: HTMLElement) {
         o.flash / 0.21,
         o.stun > 0 ? 0.23 : 0,
       );
+      if (introduction && o.id) v.taunt(time);
+      v.stars.visible = o.stun > 0 || (!o.hp && v.fallen < 1.6);
+      if (v.stars.visible) {
+        v.stars.position.set(
+          o.x + down * 2.5 * Math.cos(o.angle),
+          3.84 - 2.36 * down,
+          o.z - down * 2.5 * Math.sin(o.angle),
+        );
+        v.stars.rotation.y = time * 8;
+        for (const sparkle of v.stars.children)
+          sparkle.rotation.set(-0.87, -time * 8, time * 4, "YXZ");
+      }
       v.ring.visible = !!o.hp;
       v.ring.position.set(o.x, 0.058, o.z);
       v.ring.material.color.set(
@@ -405,7 +537,7 @@ export function arena(root: HTMLElement) {
       v.lock.visible = o === enemy;
       v.shadow.position.set(o.x, 0.046, o.z);
       const tag = labels[o.id];
-      tag.hidden = !o.hp;
+      tag.hidden = !o.hp || introduction;
       tag.classList.toggle("marked", o === enemy);
       tag.classList.toggle("warning", o.warning > 0);
       const title = o.warning
@@ -445,7 +577,7 @@ export function arena(root: HTMLElement) {
     }
     for (const [i, s] of fight.supplies.entries()) {
       const { g, item } = stations[i];
-      g.visible = s.ready <= Math.max(0, time);
+      g.visible = !introduction && s.ready <= Math.max(0, time);
       item.position.y = 1.019 + 0.17 * Math.sin(3.7 * time + i);
       item.rotation.set(
         0.19,
@@ -496,6 +628,7 @@ export function arena(root: HTMLElement) {
     });
     fragments.instanceMatrix.needsUpdate = true;
     renderer.render(scene, camera);
+    drawComics(camera, true);
   }
   function aim(x: number, y: number) {
     let best = Infinity,

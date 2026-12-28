@@ -1,9 +1,21 @@
 import "@fontsource/anton/latin-400.css";
 import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/bangers/latin-400.css";
 import "./style.css";
+import "./comic.css";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
 import { office, finish, powers } from "./world";
+import {
+  pop,
+  say,
+  react,
+  resetComics,
+  tickComics,
+  drawComics,
+  portrait,
+  type Face,
+} from "./comic";
 import { colors } from "./art";
 import { read, save, record } from "./analytics";
 import { arena as makeBattle } from "./arena";
@@ -34,8 +46,15 @@ function panel(
   title: string,
   body: string,
   actions: Record<string, () => void>,
+  face?: Face,
 ) {
   dialog.innerHTML = "<h2>" + title + "</h2>" + body + "<p></p>";
+  if (face) {
+    const icon = document.createElement("div");
+    icon.className = "portrait";
+    portrait(icon, face);
+    dialog.prepend(icon);
+  }
   Object.entries(actions).forEach(([name, action], i) => {
     const b = document.createElement("button");
     b.textContent = name;
@@ -59,7 +78,7 @@ document.querySelectorAll<HTMLElement>("[data-panel]").forEach(
       const title = b.dataset.panel!;
       const pages: Record<string, string> = {
         "Game modes":
-          "<p>Friday Escape · Beat three AI coworkers to the exit in a 380 m sprint.</p><p>Office Mayhem · Fight through the office. Knock out the HR manager and bad colleague in 75 seconds.</p><p>Smash Run · The original 60-second furniture destruction challenge.</p>",
+          "<p>Friday Escape · Beat three AI coworkers to the exit in a 380 m sprint.</p><p>Office Mayhem · Fight through the office. Knock out the HR manager and bad colleague in 75 seconds.</p><p>Smash Run · Wreck the office in 60 seconds. Pink printers start chain reactions.</p>",
         Leaderboard:
           "Friday Escape · Best times<p>" +
           (records
@@ -144,6 +163,7 @@ async function start() {
     requestAnimationFrame(frame);
   }
   time = -3;
+  resetComics();
   impact = score = acc = noticeUntil = 0;
   el("notice").textContent = "";
   el("combo").hidden = true;
@@ -151,6 +171,11 @@ async function start() {
   if (mode === "Office Mayhem") {
     battle ??= makeBattle(el("tags"));
     battle.reset(level);
+    say("smug", [
+      "Just a quick sync!",
+      "Leaving so early?",
+      "Saturday is a working day!",
+    ]);
     record("start", { mode, level });
     resume();
     return;
@@ -158,6 +183,7 @@ async function start() {
   if (mode === "Smash Run") {
     arena ??= mayhem(el("map") as HTMLCanvasElement);
     arena.reset();
+    say("tease", ["Try the pink printer!", "Who needs a desk anyway?"]);
     record("start", { mode });
     resume();
     return;
@@ -166,6 +192,11 @@ async function start() {
     game = office();
     size();
   }
+  say("furious", [
+    "Nobody leaves before me!",
+    "Wait! One small change…",
+    "Your leave is pending!",
+  ]);
   game.racers.forEach((r) => {
     r.b.setTranslation({ x: r.x, y: 0.85, z: 0 }, true);
     r.b.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -181,6 +212,7 @@ async function start() {
     b.setAngvel({ x: 0, y: 0, z: 0 }, true);
   });
   game.pickups.forEach((p) => (p.m.visible = true));
+  game.paper.reset();
   game.camera.fov = 60;
   game.camera.position.set(0, 4.42, 7);
   record("start", { mode: "Friday Escape", level });
@@ -213,6 +245,7 @@ function pause() {
 el("pause").onclick = pause;
 el("play").onclick = race;
 el("mayhem").onclick = brawl;
+el("smash").onclick = sandbox;
 window.onblur = () => {
   if (running) pause();
 };
@@ -226,6 +259,16 @@ function use(i: number) {
   if (!i) {
     record("power", { name: powers[r.item] });
     tell(powers[r.item]);
+    if (r.item === 0) {
+      say(
+        "laugh",
+        ["Full power, extra adrak!", "Cutting chai, full speed!"],
+        1,
+      );
+      react("laugh", 2.6);
+    } else if (r.item === 1)
+      say("tease", ["Hello? Am I audible?", "Please unmute, yaar!"], 1);
+    else say("wink", ["Ping me on Monday.", "Auto-reply activated!"], 1);
   }
   if (r.item === 0) r.boost = 2.6;
   if (r.item === 1)
@@ -276,6 +319,7 @@ function reset(i: number) {
   if (!i) {
     record("reset");
     tell("IT has restarted your chair.");
+    say("panic", ["Have you tried rebooting?"], 2);
   }
 }
 window.onkeydown = (e) => {
@@ -315,8 +359,17 @@ const jokes = [
 const dt = 1 / 60;
 function tick() {
   time += dt;
+  tickComics(dt);
   if (mode === "Office Mayhem") {
-    if (time < 0) return;
+    if (time < 0) {
+      if (time >= -2 && time < -2 + dt)
+        say(
+          "tease",
+          ["I told HR!", "Reply all, bro!", "I took the credit!"],
+          1,
+        );
+      return;
+    }
     battle.step(
       dt,
       down("d", "arrowright") - down("a", "arrowleft"),
@@ -353,6 +406,7 @@ function tick() {
             : "Meeting booked!",
         `<span>Office Mayhem · ${score} pts</span><p>${hits} hit${hits === 1 ? "" : "s"} · ${throws} throw${throws === 1 ? "" : "s"} · ${elapsed.toFixed(1)}s</p>${won ? "HR approved your early exit." : "Dodge the red markers and pick up more gear."}`,
         { Rematch: start, Menu: menu },
+        won ? "laugh" : "smug",
       );
     }
     return;
@@ -378,18 +432,19 @@ function tick() {
         best ? "New high score!" : "Time’s up!",
         `<span>Smash Run · ${result.score} pts</span><p>${result.hits} objects smashed · Best streak ${result.peak}</p>Facilities would like a word.`,
         { "Play again": start, Menu: menu },
+        best ? "laugh" : "furious",
       );
     }
     return;
   }
   const { world, racers, props, gates, obstacles, zones, pickups } = game;
+  game.paper.update(dt);
   const player = racers[0];
   const gap = 1.85 + 1.65 * Math.sin(time * 2);
   for (const g of gates)
     g.b.setNextKinematicTranslation({ x: g.side * (4 + gap), y: 3, z: -294 });
   if (time < 0) return;
-  if (time % 6 < dt && time > 1 && time > noticeUntil)
-    tell(jokes[Math.floor(Math.random() * jokes.length)]);
+  if (time % 6 < dt && time > 1 && time > noticeUntil) say("smug", jokes);
   let expected = 0;
   racers.forEach((r, i) => {
     const p = r.b.translation(),
@@ -403,7 +458,22 @@ function tick() {
       if (!r.ghost && Math.abs(zone.s - s) < 3 && Math.abs(zone.x - p.x) < 3) {
         if (zone.name === "Wet floor") wet = true;
         else r.slow = Math.max(0.65, r.slow);
-        if (!i && time > noticeUntil) tell(zone.name + "!");
+        if (!i && time > noticeUntil) {
+          tell(zone.name + "!");
+          if (wet) {
+            react("panic");
+            say(
+              "panic",
+              ["Arre, who spilled the chai?!", "My brakes are on leave!"],
+              1,
+            );
+          } else
+            say(
+              "smug",
+              ["Two minutes. Promise!", "Let’s take this offline."],
+              1,
+            );
+        }
       }
     for (const item of pickups)
       if (
@@ -477,7 +547,14 @@ function tick() {
   if (expected - actual > 4 && impact <= 0) {
     impact = 0.24;
     record("collision", { distance: -p.z });
-    tell("Expense claim rejected!");
+    react("panic", 1.3);
+    say(
+      "panic",
+      ["EMI is still pending!", "That’s coming out of my salary.", "My chair!"],
+      2,
+    );
+    game.paper.toss(p.x, p.z - 1);
+    pop(p.x + 1.2, 2, p.z - 0.6, "CRASH!", "#ff5e38");
   }
   impact = Math.max(0, impact - dt);
   for (const prop of props) {
@@ -519,6 +596,7 @@ function tick() {
         total +
         " pts</p>",
       { "Race again": start, Menu: menu },
+      won ? "laugh" : "panic",
     );
   }
 }
@@ -531,6 +609,7 @@ function frame(now: number) {
     tick();
     acc -= dt;
   }
+  el("hud").classList.toggle("intro", time < -1 && mode !== "Smash Run");
   el("count").textContent =
     time < 0
       ? String(Math.ceil(-time))
@@ -557,15 +636,19 @@ function frame(now: number) {
     el("dodge").classList.toggle("cooling", state.dodge > 0);
     el("tips").textContent = state.over
       ? ""
-      : time < 1
-        ? "Knock out both rivals"
-        : time < 8
-          ? "Walk over gear to pick it up"
-          : time < 13
-            ? "Dodge red attack zones"
-            : time < 18
-              ? "Desks stop charges. Glass blocks throws."
-              : "";
+      : time < -2
+        ? "HR Manager"
+        : time < -1
+          ? "Bad Colleague"
+          : time < 1
+            ? "Knock out both rivals"
+            : time < 8
+              ? "Walk over gear to pick it up"
+              : time < 13
+                ? "Dodge red attack zones"
+                : time < 18
+                  ? "Desks stop charges. Glass blocks throws."
+                  : "";
     return;
   }
   if (mode === "Smash Run") {
@@ -595,7 +678,17 @@ function frame(now: number) {
     const pos = r.b.translation(),
       v = r.b.linvel();
     r.m.position.set(pos.x, pos.y - 0.85, pos.z);
-    r.animate(time, Math.min(1, Math.abs(v.z) / 20), 0, false, 0, v.x * 0.024);
+    // A racer falling behind the player can pass between the camera and chair.
+    r.m.visible = time < 0 || pos.z < p.z + 1.1 || Math.abs(pos.x - p.x) > 2.4;
+    r.shadow.visible = r.m.visible;
+    r.animate(
+      time,
+      Math.min(1, Math.abs(v.z) / 20),
+      0,
+      false,
+      i ? 0 : impact / 0.24,
+      v.x * 0.024,
+    );
     r.m.rotation.y = -v.x * 0.044;
     r.m.rotation.z = -v.x * 0.014;
     r.halo.visible = !!(r.ghost || r.boost || r.slow);
@@ -623,12 +716,25 @@ function frame(now: number) {
   camera.position.z = p.z + (innerWidth < innerHeight ? 10.3 : 7.46);
   camera.position.y = 4.78 + (shake ? impact * (Math.random() - 0.5) : 0);
   camera.lookAt(p.x, 1.38, p.z - 5);
+  // A brief front-facing shot gives the driver time to mug for the camera.
+  // Cut back behind the chair a full second before the start.
+  if (time < -1) {
+    const progress = (time + 3) / 2;
+    const portrait = camera.aspect < 1;
+    camera.position.set(
+      1.5 - progress * 1.1,
+      2.48,
+      -Math.max(4.65, 3.93 / camera.aspect) + progress * 0.62,
+    );
+    camera.lookAt(portrait ? -0.23 : 0, portrait ? 2.25 : 2.57, 0);
+  }
   game.follow(p.z - 6);
   const fov = me.boost ? 72 : 60 + Math.max(0, -me.b.linvel().z) * 0.17;
   camera.fov += 0.13 * (fov - camera.fov);
   camera.updateProjectionMatrix();
   el("hud").classList.toggle("boost", me.boost > 0);
   renderer.render(scene, camera);
+  drawComics(camera);
   const rank = 1 + racers.filter((r) => r.b.translation().z < p.z).length;
   el("rank").classList.remove("urgent");
   el("rank").textContent = rank + "/4";

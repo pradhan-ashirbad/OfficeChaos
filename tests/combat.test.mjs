@@ -230,3 +230,20 @@ test("the colleague can pursue the player into the meeting room and charge", () 
   }
   assert.ok(g.events.some((e) => e.weapon === "charge"));
 });
+
+test("comic hits identify the weapon, target and knockout on a shared throw", () => {
+  const g = setup();
+  const [, hr, colleague] = g.actors;
+  Object.assign(hr, { x: 0, z: -3, hp: 1 });
+  Object.assign(colleague, { x: 0, z: 0.7 });
+  g.select(2);
+  g.attack();
+  g.frames(20);
+  assert.deepEqual(
+    g.impacts.filter((i) => i.hit).map((i) => i.hit),
+    [
+      { target: colleague.id, weapon: "keyboard", ko: false },
+      { target: hr.id, weapon: "keyboard", ko: true },
+    ],
+  );
+});

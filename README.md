@@ -2,6 +2,8 @@
 
 Three single-player arcade modes at Nimbu Tech in Bengaluru. Race three AI coworkers in Friday Escape, face two rivals in Office Mayhem, or wreck the office in Smash Run.
 
+Start any mode from the title screen. During the countdown the racer raises his chai or the two rivals introduce themselves. The camera returns to the normal play view before the start. Character portraits react to crashes, boosts, attacks and knockouts.
+
 ## Run
 
 Use Node.js 24 and npm. Run these commands in the OfficeChaos directory.
@@ -39,7 +41,7 @@ Fight on Floor 07 between the cubicles, reception, print station and chai counte
 
 ## Smash Run
 
-Select **Game Modes → Smash Run** for the original destruction sandbox. Its existing records stay on your device. You have 60 seconds. Roll in any direction with WASD, arrow keys or the touch pad. Smash desks, keyboards, monitors, chairs, files, glass partitions and printers. The yellow dot on the map is your chair. Pink squares are printers and blue squares are other targets.
+Choose **Smash Run** on the title screen or in **Modes** for the destruction sandbox. Its existing records stay on your device. You have 60 seconds. Roll in any direction with WASD, arrow keys or the touch pad. Smash desks, keyboards, monitors, chairs, files, glass partitions and printers. The yellow dot on the map is your chair. Pink squares are printers and blue squares are other targets.
 
 - Hit a printer for a chain reaction. Taking out a desk breaks the equipment on top.
 - Press E or Space or tap Desk Slam to hit everything within 6.3 metres. The gold ring around your chair means the five-second cooldown is over.
@@ -64,6 +66,7 @@ Start Smash Run, roll forward into the pink printer and check the chain score. A
 
 - src/art.ts and src/stage.ts build shared animated characters, chairs, lighting and environments.
 - src/floorplan.ts defines furniture positions, collisions and rival routes for Office Mayhem.
+- src/comic.ts and src/comic.css handle character reactions, speech bubbles and comic lettering. src/paper.ts animates flying paperwork.
 - src/combat.ts runs the arena simulation independently of rendering.
 - src/arena.ts draws the arena and handles aim, effects and camera orientation.
 - src/mayhem.ts handles the sandbox, scoring, map and debris.
@@ -71,4 +74,4 @@ Start Smash Run, roll forward into the pink printer and check the chain score. A
 - src/main.ts handles input, fixed-step simulation, AI, camera and interface.
 - src/analytics.ts stores the last 2,000 anonymous events in localStorage under events. Group by session to compare starts, finishes, positions, collisions, resets, item use, throws, hits, dodges and destruction events by object type. Records, difficulty and shake settings stay on device. No data is sent to a server.
 
-The cover is original generated artwork. Geometry is procedural. Anton and Barlow Condensed are bundled through Fontsource. Chair Wars, customization, networked play and Supabase reporting are future work.
+The cover and expression sheet are original generated artwork. Geometry is procedural. Anton, Bangers and Barlow Condensed are bundled through Fontsource. Chair Wars, customization, networked play and Supabase reporting are future work.

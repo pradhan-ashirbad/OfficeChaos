@@ -8,31 +8,90 @@
   </title>
   <body>
     <section id="menu">
-      <div class="logo">
-        <h1>FRIDAY<br /><span>ESCAPE</span></h1>
-        <strong>CORPORATE MAYHEM</strong>
+      <div class="menu-stack">
+        <div class="logo">
+          <h1>Friday<br /><span>Escape</span></h1>
+          <strong>Corporate Mayhem</strong>
+        </div>
+        <nav aria-label="Play a game">
+          <button id="play">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path
+                d="M10 3h14q4 0 4 4v10H9L7 6Z M5 16h4l2 5h17l2-5h5l-3 10H8Z M18 24v6l-9 2v3l9-2v3h4v-3l9 2v-3l-9-2v-6Z"
+              />
+              <circle cx="9" cy="35" r="2.6" />
+              <circle cx="31" cy="35" r="2.6" />
+            </svg>
+            Friday Escape
+          </button>
+          <button id="mayhem">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path
+                d="M8 37v-9L3 17V9q0-4 5-3h2v10h2V5q1-3 6-2v13h2V4q6-1 6 3v10h2V8q6-1 7 4v7H19q-3 0-3 6h5v-2h14l-6 7v7Z"
+              />
+            </svg>
+            Office Mayhem
+          </button>
+          <button id="smash">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <path
+                d="M10 2h20v9H10zM4 13h32q3 0 3 3v13h-7v-8H8v8H1V16q0-3 3-3M10 23h20v14H10Z"
+              />
+              <path
+                d="M30 17h5M14 27h12M14 31h9"
+                fill="none"
+                stroke="var(--accent)"
+                stroke-width="2.2"
+              />
+            </svg>
+            Smash Run
+          </button>
+          <div class="extras">
+            <button data-panel="Game modes" aria-label="Game modes">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 2v20M4 4q5-3 9 0t8 0v10q-4 3-8 0t-9 0" /></svg
+              >Modes
+            </button>
+            <button data-panel="Leaderboard" aria-label="Leaderboard">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M7 3h10v6c0 8-10 8-10 0ZM7 5H2q0 7 6 7m9-7h5q0 7-6 7m-4 3v6m-5 0h10"
+                /></svg
+              >Scores
+            </button>
+            <button data-panel="How to play" aria-label="How to play">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9 9c0-5 8-4 6 0l-3 4v1m0 3v.2" /></svg
+              >Help
+            </button>
+          </div>
+        </nav>
+        <footer>
+          Bengaluru &nbsp; • &nbsp; Friday &nbsp; • &nbsp; 5:59 PM
+        </footer>
       </div>
-      <nav>
-        <button id="play"><i>&#9656;</i> Friday Escape <b>»</b></button>
-        <button id="mayhem"><i>✸</i> Office Mayhem <b>»</b></button>
-        <button data-panel="Game modes"><i>⚑</i> Game modes</button>
-
-        <button data-panel="Leaderboard"><i>♜</i> Leaderboard</button>
-        <button data-panel="How to play"><i>?</i> How to play</button>
-      </nav>
       <button id="settings" data-panel="Settings" aria-label="Settings">
-        ⚙
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M10 2h4l.6 2.6 2 .9 2.4-1.4 2.5 3-1.6 2.2.6 1.8L23 12l-.6 3.8-2.6.3-1.4 1.7.6 2.5-3.5 1.8-1.6-2h-3.6l-1.6 2-3.6-1.8.7-2.5L4.3 16l-2.6-.3L1 12l2.5-1 .6-1.8L2.6 7 5 4l2.4 1.5 2-.9Z"
+          />
+          <circle cx="12" cy="12" r="3.5" />
+        </svg>
       </button>
-      <footer>
-        ● &nbsp; BENGALURU &nbsp; / &nbsp; FRIDAY &nbsp; / &nbsp; 5:59 PM
-      </footer>
     </section>
     <dialog></dialog>
     <section id="hud" hidden>
       <div id="tags"></div>
+      <div id="quip" hidden>
+        <div class="portrait"></div>
+        <div class="balloon"></div>
+      </div>
+      <div id="popups" aria-hidden="true"></div>
       <div id="fight-ui">
         <div class="versus">
           <div class="vitals">
+            <div class="portrait hero"></div>
             <div>YOU <b id="hp"></b></div>
             <div class="gauge"><div id="health"></div></div>
           </div>
@@ -53,6 +112,7 @@
         </div>
       </div>
       <div id="stats">
+        <div class="portrait hero"></div>
         <div id="rank"></div>
         <div>
           <div id="metric"></div>
