@@ -1,0 +1,267 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #081330;
+  color: white;
+  font:
+    700 21px "Barlow Condensed",
+    sans-serif;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+section {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+#menu {
+  background:
+    linear-gradient(90deg, #051535a6, transparent 65%),
+    url(/cover.webp) center/cover;
+  --u: min(1vh, 0.78vw);
+  padding: calc(9 * var(--u)) 0 0 8vw;
+}
+.logo,
+nav {
+  width: calc(51 * var(--u));
+  text-align: center;
+  transform: rotate(-5deg) skew(-11deg);
+}
+h1 {
+  margin: 0;
+  font: calc(16 * var(--u))/0.99 Anton;
+  letter-spacing: -0.025em;
+  -webkit-text-stroke: 0.068em #09132c;
+  paint-order: stroke fill;
+  filter: drop-shadow(0.025em 0.05em #07122a);
+}
+span,
+#touch button:last-child {
+  color: #ffda26;
+}
+strong {
+  display: inline-block;
+  background: #fa4a25;
+  letter-spacing: 0.1em;
+  font-size: calc(3.3 * var(--u));
+  padding: 0.08em 0.8em;
+  box-shadow: 4px 5px #081330;
+  margin-top: 0.25em;
+}
+nav {
+  transform: skew(-10deg);
+  width: calc(36 * var(--u));
+  margin: calc(6 * var(--u)) 0 0 calc(7 * var(--u));
+  display: grid;
+  gap: calc(0.95 * var(--u));
+}
+button,
+select {
+  cursor: pointer;
+  color: white;
+  background: #11254bef;
+  border: 2px solid #739aca85;
+  border-radius: 6px;
+  font: inherit;
+  text-transform: uppercase;
+  padding: 0.35em 0.7em;
+  box-shadow: 0 4px #050f26;
+}
+nav button {
+  text-align: left;
+  font-size: calc(2.7 * var(--u));
+  letter-spacing: 0.04em;
+}
+i {
+  display: inline-block;
+  text-align: center;
+  width: 1.6em;
+  margin-right: 0.55em;
+  font-style: normal;
+  color: #71e5ff;
+}
+#play,
+.primary {
+  background: #ffda27;
+  color: #101835;
+  border-color: #fff384;
+  box-shadow:
+    0 5px #f48b13,
+    0 9px #07122a;
+}
+#play {
+  font: calc(4.4 * var(--u))/1 Anton;
+  padding: 0.38em 0.55em;
+  margin-bottom: 0.18em;
+}
+#play i {
+  color: inherit;
+  font-size: 0.68em;
+}
+b {
+  float: right;
+}
+button:hover {
+  filter: brightness(1.23);
+  translate: 3px;
+}
+button:active {
+  translate: 0 3px;
+}
+#settings,
+#pause {
+  position: absolute;
+  right: 3%;
+  top: 4%;
+  font: bold 28px Arial;
+  padding: 7px 11px;
+}
+footer {
+  position: absolute;
+  bottom: 3%;
+  left: 4%;
+  font-size: max(13px, calc(2 * var(--u)));
+  letter-spacing: 0.12em;
+  color: #a5eaff;
+}
+dialog,
+#stats,
+#notice,
+aside {
+  background: #091937ef;
+  color: white;
+  border: 2px solid #547399;
+  border-radius: 12px;
+  padding: 16px;
+}
+dialog {
+  width: min(430px, 95vw);
+  text-align: center;
+  padding: 28px;
+}
+dialog::backdrop {
+  background: #020923a6;
+}
+h2,
+#count {
+  font: 42px Anton;
+  color: gold;
+  text-transform: uppercase;
+  margin: 0 0 15px;
+}
+dialog button {
+  margin: 8px;
+}
+#stats,
+#notice,
+#count,
+#power,
+aside {
+  position: absolute;
+}
+#stats {
+  top: 3%;
+  left: 2%;
+}
+#notice,
+#count,
+#power {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#notice {
+  top: 17%;
+}
+#notice:empty {
+  display: none;
+}
+#count {
+  top: 35%;
+  font-size: 13vh;
+  text-shadow: 4px 6px #081330;
+}
+#power {
+  bottom: 6%;
+  color: gold;
+}
+aside {
+  right: 3%;
+  top: 22%;
+  width: 42px;
+  height: 41%;
+  padding: 0;
+}
+aside i {
+  position: absolute;
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  transform: translate(-50%, 50%);
+}
+#touch {
+  display: none;
+  position: absolute;
+  bottom: 4%;
+  width: 100%;
+  justify-content: space-between;
+}
+#touch button {
+  padding: 14px;
+  margin: 2px;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #touch {
+    display: flex;
+    font-size: 16px;
+  }
+  #power {
+    bottom: 22%;
+  }
+  #stats,
+  #notice {
+    font-size: 16px;
+    padding: 7px;
+  }
+  #settings,
+  #pause {
+    top: 2%;
+    font-size: 21px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #menu {
+    --u: min(1vh, 1.43vw);
+    background-position: 65% center;
+    padding-left: 4vw;
+    padding-top: 14vh;
+  }
+  nav {
+    margin-top: 14vh;
+  }
+  #menu:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 40%, #04132bee);
+  }
+  nav button {
+    font-size: 18px;
+  }
+}
+@media (max-width: 550px) {
+  #touch button {
+    padding: 12px 8px;
+  }
+  #stats {
+    max-width: 79%;
+    top: 2%;
+  }
+  #notice {
+    top: 14%;
+  }
+}

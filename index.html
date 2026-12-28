@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="data:," /><title>
+    Friday Escape — Corporate Mayhem
+  </title>
+  <body>
+    <section id="menu">
+      <div class="logo">
+        <h1>FRIDAY<br /><span>ESCAPE</span></h1>
+        <strong>CORPORATE MAYHEM</strong>
+      </div>
+      <nav>
+        <button id="play"><i>▶︎</i> PLAY <b>»</b></button>
+        <button data-panel="Game modes"><i>⚑</i> Game modes</button>
+        <button data-panel="Character"><i>♟</i> Character</button>
+        <button data-panel="Leaderboard"><i>♜</i> Leaderboard</button>
+        <button data-panel="How to play"><i>?</i> How to play</button>
+      </nav>
+      <button id="settings" data-panel="Settings" aria-label="Settings">
+        ⚙
+      </button>
+      <footer>
+        ● &nbsp; BENGALURU &nbsp; / &nbsp; FRIDAY &nbsp; / &nbsp; 5:59 PM
+      </footer>
+    </section>
+    <dialog></dialog>
+    <section id="hud" hidden>
+      <div id="stats"></div>
+      <button id="pause">II</button>
+      <aside></aside>
+      <div id="notice"></div>
+      <div id="count"></div>
+      <button id="power"></button>
+      <div id="touch">
+        <div>
+          <button data-key="a">◀</button><button data-key="d">▶︎</button>
+        </div>
+        <div>
+          <button data-key="s">Brake</button
+          ><button data-key="shift">Drift</button
+          ><button data-key=" ">Hop</button><button data-key="w">Go</button>
+        </div>
+      </div>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
