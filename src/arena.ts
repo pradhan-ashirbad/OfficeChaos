@@ -21,7 +21,7 @@ import {
   type Impact,
   type Missile,
 } from "./combat";
-import { boardroom } from "./stage";
+import { fightOffice } from "./stage";
 import { record } from "./analytics";
 
 type Prop = Gear | "file";
@@ -103,8 +103,8 @@ const hex = (color: number) => "#" + color.toString(16).padStart(6, "0");
 const clip = (v: number) => Math.max(0, Math.min(1, v));
 export function arena(root: HTMLElement) {
   const scene = new T.Scene();
-  const backdrop = boardroom(scene);
-  const camera = new T.PerspectiveCamera(40, 1, 0.1, 100);
+  const backdrop = fightOffice(scene);
+  const camera = new T.PerspectiveCamera(40, 1, 0.1, 180);
   const models = {
     keyboard: prop("keyboard"),
     printer: prop("printer"),
@@ -315,12 +315,22 @@ export function arena(root: HTMLElement) {
     const aspect = innerWidth / innerHeight;
     const vertical = portrait();
     backdrop(vertical);
+    // Leave room for the touch controls below the floor on tablets and short screens.
     const distance = vertical
-      ? Math.max(38, 26.5 / aspect)
-      : Math.max(27, 39.8 / aspect);
-    const tilt = vertical ? 1.008 : 0.64;
+      ? Math.max(68, 35.8 / aspect)
+      : Math.max(innerHeight < 540 ? 41 : 36, 53.6 / aspect);
+    const tilt = vertical ? 1.09 : 0.82;
     camera.aspect = aspect;
-    camera.updateProjectionMatrix();
+    if (vertical)
+      camera.setViewOffset(
+        innerWidth,
+        innerHeight,
+        0,
+        innerHeight * 0.026,
+        innerWidth,
+        innerHeight,
+      );
+    else camera.clearViewOffset();
     const kick = shake ? jolt : 0;
     camera.position.set(
       kick * (Math.random() - 0.5),

@@ -59,13 +59,13 @@ document.querySelectorAll<HTMLElement>("[data-panel]").forEach(
       const title = b.dataset.panel!;
       const pages: Record<string, string> = {
         "Game modes":
-          "<p>Friday Escape · Beat three AI coworkers to the exit in a 380 m sprint.</p><p>Office Mayhem · Knock out the HR manager and bad colleague in 75 seconds.</p><p>Smash Run · The original 60-second furniture destruction challenge.</p>",
+          "<p>Friday Escape · Beat three AI coworkers to the exit in a 380 m sprint.</p><p>Office Mayhem · Fight through the office. Knock out the HR manager and bad colleague in 75 seconds.</p><p>Smash Run · The original 60-second furniture destruction challenge.</p>",
         Leaderboard:
           "Friday Escape · Best times<p>" +
           (records
             .map((t, i) => "#" + (i + 1) + " &nbsp; " + t.toFixed(2) + " s")
             .join("<br>") || "No wins yet") +
-          "</p>Office Mayhem · Arena<p>" +
+          "</p>Office Mayhem · Floor 07<p>" +
           (arenaScores
             .map((n, i) => "#" + (i + 1) + " &nbsp; " + n + " pts")
             .join("<br>") || "No scores yet") +
@@ -75,7 +75,7 @@ document.querySelectorAll<HTMLElement>("[data-panel]").forEach(
             .join("<br>") || "No scores yet") +
           "</p>",
         "How to play":
-          "<span>Friday Escape</span><br>W / ↑ accelerate · S / ↓ brake<br>A D / ← → steer · Shift drift<br>Space hop · E use item · R reset chair<br>Esc pause · On touch, hold Go and steer.<p>Gold boosts speed. Pink slows nearby rivals. Blue lets you pass through obstacles. Avoid red meetings and slippery blue floors.</p><span>Office Mayhem</span><p>WASD or arrows to move. Walk over gear to collect it. Space or E throws at the closest rival, or punches when empty. Click or tap a rival to aim and attack. Q switches targets. Shift dodges. Avoid red lanes and circles. Clear both rivals in 75 seconds.</p><span>Smash Run</span><p>WASD or arrows to roll in any direction. Press E, Space or tap Desk Slam for a shockwave. Hit pink printers for chains. Keep hits within 2.4 seconds for up to ×5. Yellow is you on the map, pink marks printers, blue marks other targets.</p>",
+          "<span>Friday Escape</span><br>W / ↑ accelerate · S / ↓ brake<br>A D / ← → steer · Shift drift<br>Space hop · E use item · R reset chair<br>Esc pause · On touch, hold Go and steer.<p>Gold boosts speed. Pink slows nearby rivals. Blue lets you pass through obstacles. Avoid red meetings and slippery blue floors.</p><span>Office Mayhem</span><p>WASD or arrows to move. Walk over gear to collect it. Space or E throws at the closest rival, or punches when empty. Click or tap a rival to aim and attack. Q switches targets. Shift dodges. Desks stop charges. Throw gear over desks or through the meeting room door. Glass blocks your throws. Watch for HR’s red file-drop circles, even behind cover.</p><span>Smash Run</span><p>WASD or arrows to roll in any direction. Press E, Space or tap Desk Slam for a shockwave. Hit pink printers for chains. Keep hits within 2.4 seconds for up to ×5. Yellow is you on the map, pink marks printers, blue marks other targets.</p>",
         Settings:
           'AI difficulty &nbsp; <select id="level"><option>Easy</option><option>Normal</option><option>Hard</option></select><p><label><input type="checkbox" id="shake"> Camera shake</label></p>',
       };
@@ -563,7 +563,9 @@ function frame(now: number) {
           ? "Walk over gear to pick it up"
           : time < 13
             ? "Dodge red attack zones"
-            : "";
+            : time < 18
+              ? "Desks stop charges. Glass blocks throws."
+              : "";
     return;
   }
   if (mode === "Smash Run") {

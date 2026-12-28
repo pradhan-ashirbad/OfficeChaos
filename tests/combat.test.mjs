@@ -1,18 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { direct, move, walkable, waypoint } from "../src/floorplan.ts";
 import { combat, equipment, roundTime } from "../src/combat.ts";
 
 function setup(level = 1) {
-  const events = [];
+  const events = [],
+    impacts = [];
   const game = combat(
     level,
-    () => {},
+    (impact) => impacts.push(impact),
     (event, data) => events.push({ event, ...data }),
   );
   function frames(n, x = 0, z = 0) {
     for (let i = 0; i < n && !game.state().over; i++) game.step(1 / 60, x, z);
   }
-  return { ...game, frames, events };
+  return { ...game, frames, events, impacts };
 }
 
 test("a new fight starts armed, with both opponents active", () => {
@@ -52,15 +54,25 @@ for (const kind of ["mouse", "printer", "laptop"]) {
     g.frames(2);
     assert.equal(g.state().gear, kind);
     const [, first, second] = g.actors;
-    Object.assign(first, { x: item.x, z: 0, vx: 0, vz: 0, stun: 1, next: 10 });
-    Object.assign(second, {
-      x: item.x - Math.sign(item.x) * (kind === "printer" ? 3 : 6),
-      z: 0,
+    // Line both targets up along the open aisle beside the pickup.
+    const towardCenter = -Math.sign(item.x);
+    Object.assign(first, {
+      x: item.x + towardCenter * 3,
+      z: item.z,
       vx: 0,
       vz: 0,
       stun: 1,
       next: 10,
     });
+    Object.assign(second, {
+      x: first.x + towardCenter * (kind === "printer" ? 2.1 : 4),
+      z: item.z,
+      vx: 0,
+      vz: 0,
+      stun: 1,
+      next: 10,
+    });
+    assert.ok(g.actors.every(walkable));
     g.select(1);
     g.attack();
     g.frames(36);
@@ -133,4 +145,88 @@ test("a moving player can win on each difficulty by collecting and throwing gear
     assert.equal(g.events.filter((e) => e.ko).length, 2);
     assert.ok(g.state().score > 0);
   }
+});
+
+test("every spawn and gear station is reachable on foot from reception", () => {
+  const game = setup();
+  assert.ok(game.actors.every(walkable));
+  for (const target of [...game.actors.slice(1), ...game.supplies]) {
+    assert.ok(walkable(target));
+    const walker = { x: game.player.x, z: game.player.z };
+    const remaining = () =>
+      Math.hypot(target.x - walker.x, target.z - walker.z);
+    for (let frame = 0; frame < 360 && remaining() > 0.01; frame++) {
+      const next = waypoint(walker, target);
+      assert.ok(direct(walker, next));
+      const dx = next.x - walker.x,
+        dz = next.z - walker.z;
+      const scale = Math.min(1, 0.14 / Math.hypot(dx, dz));
+      move(walker, dx * scale, dz * scale);
+      assert.ok(walkable(walker));
+    }
+    assert.ok(
+      remaining() <= 0.01,
+      "Could not reach " + (target.kind || target.name),
+    );
+  }
+});
+
+test("dashing into a workstation stops at its edge and allows sliding along it", () => {
+  const g = setup();
+  Object.assign(g.player, { x: -8.6, z: 4.5 });
+  g.dodge(0, -1);
+  g.frames(15, 0, -1);
+  const edge = g.player.z;
+  assert.ok(edge > 2.57 && edge < 4.5);
+  g.frames(16, 1, -1);
+  assert.equal(g.player.z, edge);
+  assert.ok(g.player.x > -7.5);
+  assert.ok(walkable(g.player));
+});
+
+test("meeting room glass blocks punches and gear but HR can lob a file over it", () => {
+  const g = setup();
+  const [player, hr, colleague] = g.actors;
+  colleague.hp = 0;
+  Object.assign(player, { x: -13.55, z: -2.8 });
+  Object.assign(hr, { x: -13.55, z: -4.89, stun: 1, next: 0 });
+  assert.ok(walkable(hr) && walkable(player));
+  g.attack();
+  g.frames(34);
+  assert.ok(g.impacts.some((i) => i.text === "BLOCKED"));
+  assert.equal(g.missiles.length, 0);
+  g.attack();
+  assert.equal(hr.hp, hr.max);
+  assert.equal(g.state().hits, 0);
+  g.frames(125);
+  assert.ok(g.events.some((e) => e.weapon === "file"));
+});
+
+test("gear flies across workstations while a charge needs a clear aisle", () => {
+  const g = setup();
+  const [player, hr, colleague] = g.actors;
+  hr.hp = 0;
+  Object.assign(player, { x: 8.6, z: 4.2 });
+  Object.assign(colleague, { x: 8.6, z: -2.4, next: 0 });
+  assert.ok(!direct(colleague, player));
+  g.frames(1);
+  assert.equal(colleague.warning, 0);
+  g.attack();
+  g.frames(24);
+  assert.equal(colleague.max - colleague.hp, equipment.keyboard.damage);
+  assert.ok(walkable(colleague));
+});
+
+test("the colleague can pursue the player into the meeting room and charge", () => {
+  const g = setup();
+  const [player, hr, colleague] = g.actors;
+  hr.hp = 0;
+  Object.assign(player, { x: -13.55, z: -4.89 });
+  assert.ok(!direct(colleague, player));
+  for (let i = 0; i < 600 && player.hp === 100; i++) {
+    g.frames(1);
+    assert.ok(walkable(colleague));
+    if (colleague.warning) assert.ok(direct(colleague, player));
+  }
+  assert.ok(g.events.some((e) => e.weapon === "charge"));
 });

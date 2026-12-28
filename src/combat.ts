@@ -1,3 +1,16 @@
+import {
+  type Point,
+  limitX,
+  limitZ,
+  halfWidth,
+  halfDepth,
+  move,
+  clearMelee,
+  direct,
+  throwFraction,
+  chargeEnd,
+  waypoint,
+} from "./floorplan.ts";
 // Arena simulation uses metres on the XZ plane. Times are in seconds.
 export const roundTime = 75;
 export const equipment = {
@@ -8,7 +21,7 @@ export const equipment = {
 };
 export type Gear = keyof typeof equipment;
 type Item = Gear | "file";
-type Point = { x: number; z: number };
+
 export type Fighter = Point & {
   id: number;
   name: string;
@@ -89,13 +102,14 @@ export function combat(
   const rivals = [boss, bully],
     actors = [player, ...rivals];
   const supplies = [
-    supply("printer", -8.7, 4.45),
-    supply("keyboard", 8.7, -4.45),
-    supply("laptop", 8.7, 4.45),
-    supply("mouse", -8.7, -4.45),
+    supply("printer", -13.65, 4.57),
+    supply("keyboard", 8.9, -2.44),
+    supply("laptop", 13.65, 4.45),
+    supply("mouse", -4.52, -7.95),
     supply("keyboard", -4, 0.65),
     supply("mouse", 4, 0.65),
-    supply("printer", 0, -4.85),
+    supply("printer", 0, -7.6),
+    supply("laptop", -8.53, -6.22),
   ];
   const missiles: Missile[] = [];
   let time = 0,
@@ -120,10 +134,14 @@ export function combat(
   }
   function launch(kind: Item, from: Point, to: Point) {
     if (kind === "keyboard") {
-      // Continue past the selected target to the first edge of the ring.
+      // Continue past the selected target to the first office wall.
       const v = direction(from, to);
-      const edgeX = v.x ? (Math.sign(v.x) * 12 - from.x) / v.x : Infinity;
-      const edgeZ = v.z ? (Math.sign(v.z) * 7.5 - from.z) / v.z : Infinity;
+      const edgeX = v.x
+        ? (Math.sign(v.x) * halfWidth - from.x) / v.x
+        : Infinity;
+      const edgeZ = v.z
+        ? (Math.sign(v.z) * halfDepth - from.z) / v.z
+        : Infinity;
       const length = Math.min(edgeX, edgeZ);
       if (Number.isFinite(length))
         to = { x: from.x + length * v.x, z: from.z + length * v.z };
@@ -199,8 +217,8 @@ export function combat(
         distance(player, enemy) / equipment[gear].speed,
       );
       launch(gear, player, {
-        x: clamp(enemy.x + lead * enemy.mx, 10.93),
-        z: clamp(enemy.z + lead * enemy.mz, 6.39),
+        x: clamp(enemy.x + lead * enemy.mx, limitX),
+        z: clamp(enemy.z + lead * enemy.mz, limitZ),
       });
       throws++;
       log("throw", { gear, target: enemy.name });
@@ -211,7 +229,8 @@ export function combat(
       player.vx = v.x * 5;
       player.vz = v.z * 5;
       for (const other of rivals)
-        if (distance(player, other) < 3.3) hit(other, player, 11, "punch", 0);
+        if (distance(player, other) < 3.3 && clearMelee(player, other))
+          hit(other, player, 11, "punch", 0);
     }
   }
   function dodge(x: number, z: number) {
@@ -232,8 +251,7 @@ export function combat(
     if (!o.hp || o.stun > 0 || forced) x = z = 0;
     o.mx = x;
     o.mz = z;
-    o.x = clamp(o.x + (x + o.vx) * dt, 10.93);
-    o.z = clamp(o.z + (z + o.vz) * dt, 6.39);
+    move(o, (x + o.vx) * dt, (z + o.vz) * dt);
     if (!forced) {
       o.vx *= 0.85;
       o.vz *= 0.85;
@@ -266,25 +284,33 @@ export function combat(
         speed = Math.min(distance(o, o.aim) / dt, 26);
       o.rush = Math.max(0, o.rush - dt);
       advance(o, step.x * speed, step.z * speed, dt);
-      if (distance(o, player) < 1.96) {
+      if (distance(o, player) < 1.96 && clearMelee(o, player)) {
         hit(player, o, Math.round(18 * factor), "charge", 0.22);
         o.rush = 0;
       }
       return;
     }
     o.angle = Math.atan2(v.x, v.z);
-    if (time >= o.next && (hr || d < 8.4)) {
+    if (time >= o.next && (hr || (d < 8.4 && direct(o, player)))) {
       o.warning = (hr ? 0.59 : 0.78) / Math.sqrt(factor);
       o.aim = hr
         ? {
-            x: clamp(player.x + player.mx * 0.47, 10.93),
-            z: clamp(player.z + player.mz * 0.47, 6.39),
+            x: clamp(player.x + player.mx * 0.47, limitX),
+            z: clamp(player.z + player.mz * 0.47, limitZ),
           }
-        : {
-            x: clamp(player.x + v.x * 1.22, 10.93),
-            z: clamp(player.z + v.z * 1.22, 6.39),
-          };
+        : chargeEnd(o, {
+            x: clamp(player.x + v.x * 1.22, limitX),
+            z: clamp(player.z + v.z * 1.22, limitZ),
+          });
       advance(o, 0, 0, dt);
+      return;
+    }
+    if (!direct(o, player)) {
+      const next = waypoint(o, player);
+      const steer = direction(o, next);
+      const pace = Math.min(distance(o, next) / dt, (hr ? 2.75 : 4.5) * factor);
+      o.angle = Math.atan2(steer.x, steer.z);
+      advance(o, steer.x * pace, steer.z * pace, dt);
       return;
     }
     const forward = hr ? clamp(d - 6.5, 2.75) : clamp((d - 2.3) * 1.7, 4.5);
@@ -301,9 +327,22 @@ export function combat(
       const shot = missiles[i];
       shot.age += dt;
       const progress = Math.min(1, shot.age / shot.flight);
+      const before = position(shot);
       shot.x = shot.from.x + (shot.to.x - shot.from.x) * progress;
       shot.z = shot.from.z + (shot.to.z - shot.from.z) * progress;
       const kind = shot.kind;
+      const stop = kind === "file" ? 1 : throwFraction(before, shot);
+      if (stop < 1) {
+        impact({
+          x: before.x + (shot.x - before.x) * stop,
+          z: before.z + (shot.z - before.z) * stop,
+          text: "BLOCKED",
+          color: 0x86eeff,
+          power: 0.35,
+        });
+        missiles.splice(i, 1);
+        continue;
+      }
       if (kind === "file") {
         if (progress < 1) continue;
         if (distance(player, shot) < 2.32)
@@ -312,12 +351,20 @@ export function combat(
       } else {
         // The mouse ricochets once, the keyboard cuts through the line, the printer splashes.
         const victim = rivals.find(
-          (r) => r.hp && !shot.hit.has(r.id) && distance(r, shot) < 1.49,
+          (r) =>
+            r.hp &&
+            !shot.hit.has(r.id) &&
+            distance(r, shot) < 1.49 &&
+            throwFraction(shot, r) === 1,
         );
         if (!victim && progress < 1) continue;
         const size = kind === "printer" ? 3.95 : 1.96;
         for (const r of rivals)
-          if (!shot.hit.has(r.id) && distance(r, shot) <= size) {
+          if (
+            !shot.hit.has(r.id) &&
+            distance(r, shot) <= size &&
+            throwFraction(shot, r) === 1
+          ) {
             shot.hit.add(r.id);
             hit(
               r,
@@ -374,14 +421,17 @@ export function combat(
           [o, -1],
           [other, 1],
         ] as const) {
-          actor.x = clamp(actor.x + v.x * k * (1.84 - d) * 0.5, 10.93);
-          actor.z = clamp(actor.z + v.z * k * (1.84 - d) * 0.5, 6.39);
+          move(actor, v.x * k * (1.84 - d) * 0.5, v.z * k * (1.84 - d) * 0.5);
         }
       }
     projectiles(dt);
     if (!gear && player.hp)
       for (const item of supplies)
-        if (time >= item.ready && distance(player, item) < 1.66) {
+        if (
+          time >= item.ready &&
+          distance(player, item) < 1.66 &&
+          clearMelee(player, item)
+        ) {
           gear = item.kind;
           item.ready = time + 6.5;
           log("pickup", { gear });

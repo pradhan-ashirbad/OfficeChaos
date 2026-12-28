@@ -806,6 +806,14 @@ dialog {
   touch-action: pan-y;
   max-height: 92dvh;
 }
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  .battle #pad {
+    left: 1.5vw;
+  }
+  .battle .actions {
+    right: 2vw;
+  }
+}
 @media (max-aspect-ratio: 88/100) {
   .battle #tips {
     bottom: 18%;

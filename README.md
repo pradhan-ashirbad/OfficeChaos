@@ -23,6 +23,8 @@ The gold cup (Chai Boost) increases speed. The pink phone (Quick Call) slows nea
 
 Knock out both AI opponents before the 75-second timer expires. Dodge the HR manager’s red file-drop circles and the bad colleague’s charge lane. The difficulty setting changes their health, speed and attack timing.
 
+Fight on Floor 07 between the cubicles, reception, print station and chai counter. Use desks to break a charge and throw gear over them. Meeting room glass blocks punches and throws, so aim through the doorway. Both rivals can follow you around furniture. HR can lob files over cover.
+
 - Move with WASD, arrows or the touch pad. Walk over a glowing item to pick it up when your hands are empty. Gear reappears after 6.5 seconds.
 - Space, E or the attack button throws your item or punches nearby rivals. The white marker shows your target. Click or tap a rival to select and attack them, or press Q to switch.
 - Use Shift or Dodge to dash in your movement direction. A dodge makes you briefly invulnerable and takes 1.65 seconds to recharge.
@@ -61,6 +63,7 @@ Start Smash Run, roll forward into the pink printer and check the chain score. A
 ## Structure and privacy
 
 - src/art.ts and src/stage.ts build shared animated characters, chairs, lighting and environments.
+- src/floorplan.ts defines furniture positions, collisions and rival routes for Office Mayhem.
 - src/combat.ts runs the arena simulation independently of rendering.
 - src/arena.ts draws the arena and handles aim, effects and camera orientation.
 - src/mayhem.ts handles the sandbox, scoring, map and debris.
